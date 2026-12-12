@@ -100,6 +100,8 @@ namespace OfisChibi.EditorTools
 
             var respawn = root.AddComponent<PlayerRespawn>();
             Set(respawn, "busyFake", busy);
+            Set(respawn, "movement", movement);
+            Set(respawn, "characterAnimator", root.GetComponent<CharacterAnimator>());
 
             Save(root, "Player");
         }

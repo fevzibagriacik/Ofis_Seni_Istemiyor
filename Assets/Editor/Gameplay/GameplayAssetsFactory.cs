@@ -25,7 +25,10 @@ namespace OfisChibi.EditorTools
             LoadOrCreate<SuspicionConfig>("SuspicionConfig", null);
             var microwave = LoadOrCreate<NoisyDeviceConfig>("NoisyDevice_Microwave", c => { c.runTime = 2f; c.noiseRadius = 9f; });
             var copier = LoadOrCreate<NoisyDeviceConfig>("NoisyDevice_Copier", c => { c.runTime = 1.5f; c.noiseRadius = 11f; c.alertTime = 2.5f; });
+            SetSoundsIfEmpty(microwave, "mikrodalga", "ding");
+            SetSoundsIfEmpty(copier, "fotokopi", "sikisma");
             CreateProjectile();
+            VfxFactory.CreateAll();
 
             EditProp("Desk", root =>
             {
@@ -81,6 +84,16 @@ namespace OfisChibi.EditorTools
             Object.DestroyImmediate(root);
         }
 
+        public static AudioClip Sfx(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/Sfx/{name}.wav");
+        public static AudioClip Music(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/Music/{name}.wav");
+
+        static void SetSoundsIfEmpty(NoisyDeviceConfig config, string run, string alert)
+        {
+            if (config.runSound == null) config.runSound = Sfx(run);
+            if (config.alertSound == null) config.alertSound = Sfx(alert);
+            EditorUtility.SetDirty(config);
+        }
+
         static void SetUpNoisy(GameObject root, NoisyDeviceConfig config, string idle, string running, string alert)
         {
             var device = Ensure<NoisyDevice>(root);
@@ -102,7 +115,11 @@ namespace OfisChibi.EditorTools
 
         static Sprite Prop(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/props/{name}.png");
 
-        static T Ensure<T>(GameObject go) where T : Component => go.GetComponent<T>() ?? go.AddComponent<T>();
+        static T Ensure<T>(GameObject go) where T : Component
+        {
+            var existing = go.GetComponent<T>();
+            return existing != null ? existing : go.AddComponent<T>(); // no "??": Unity objects compare to null specially
+        }
 
         public static void Set(Object target, string field, Object value)
         {

@@ -16,3 +16,5 @@ MonoBehaviour:
   noiseRadius: 11
   alertTime: 2.5
   cooldown: 6
+  runSound: {fileID: 8300000, guid: 95d55875289177b4c847d6456f173a6d, type: 3}
+  alertSound: {fileID: 8300000, guid: 5bbdcf9fd54077c4590a6da92fbd3d8b, type: 3}

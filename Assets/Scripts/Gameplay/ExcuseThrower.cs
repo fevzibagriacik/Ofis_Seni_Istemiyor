@@ -1,3 +1,4 @@
+using System;
 using OfisChibi.Player;
 using UnityEngine;
 
@@ -14,6 +15,8 @@ namespace OfisChibi.Gameplay
         [Tooltip("Throw from chest height, not from the feet.")]
         [SerializeField] float handHeight = 0.5f;
 
+        public event Action Thrown;
+
         void OnEnable() => input.ThrowPressed += Throw;
         void OnDisable() => input.ThrowPressed -= Throw;
 
@@ -23,6 +26,7 @@ namespace OfisChibi.Gameplay
             Vector2 start = (Vector2)transform.position + Vector2.up * handHeight;
             var note = Instantiate(projectilePrefab, start, Quaternion.identity);
             note.Launch(movement.Facing, config, gameObject);
+            Thrown?.Invoke();
         }
     }
 }

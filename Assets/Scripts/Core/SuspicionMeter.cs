@@ -19,6 +19,7 @@ namespace OfisChibi.Core
         public float Normalized => Value / config.max;
 
         public event Action<float> Changed; // 0..1, for the HUD
+        public event Action<bool> ChasingChanged; // someone started chasing / nobody chases any more
 
         // Each brain reports its state changes; the meter only counts who is chasing right now.
         void Start()
@@ -27,9 +28,17 @@ namespace OfisChibi.Core
             foreach (var brain in brains)
             {
                 var b = brain;
-                b.StateChanged += state => { if (state == NpcStateId.Chase) chasers.Add(b); else chasers.Remove(b); };
+                b.StateChanged += state => OnNpcState(b, state);
             }
             Changed?.Invoke(0f);
+        }
+
+        void OnNpcState(NpcBrain brain, NpcStateId state)
+        {
+            bool wasChased = chasers.Count > 0;
+            if (state == NpcStateId.Chase) chasers.Add(brain); else chasers.Remove(brain);
+            bool chased = chasers.Count > 0;
+            if (chased != wasChased) ChasingChanged?.Invoke(chased);
         }
 
         void OnEnable() => GameEvents.PlayerCaught += OnCaught;

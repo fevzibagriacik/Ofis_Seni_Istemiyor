@@ -20,6 +20,7 @@ namespace OfisChibi.EditorTools
             GameplayAssetsFactory.CreateAll();
             CharacterRigBuilder.BuildAll();
             DemoFloorBuilder.Build();
+            MenuSceneBuilder.Build();
 
             string shotDir = ArgValue("-shotDir");
             if (shotDir == null) return;

@@ -12,6 +12,7 @@ namespace OfisChibi.Core
     public class GameStateManager : MonoBehaviour
     {
         [SerializeField] InputActionReference pauseAction;
+        [SerializeField] string menuScene = "MainMenu";
 
         InputAction pause; // own copy of the action, like PlayerInputReader
 
@@ -63,6 +64,12 @@ namespace OfisChibi.Core
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void QuitToMenu()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(menuScene);
         }
 
         void OnWon() { if (State == GameState.Playing) SetState(GameState.Won); }

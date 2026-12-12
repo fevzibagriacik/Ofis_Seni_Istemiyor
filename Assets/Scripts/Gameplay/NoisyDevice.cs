@@ -17,7 +17,9 @@ namespace OfisChibi.Gameplay
 
         bool busy;
 
+        public event Action Started;             // for sound
         public event Action<Vector2> WentOff;    // for sound and effects
+        public NoisyDeviceConfig Config => config;
 
         public void Interact(GameObject player)
         {
@@ -28,6 +30,7 @@ namespace OfisChibi.Gameplay
         {
             busy = true;
             spriteRenderer.sprite = runningSprite;
+            Started?.Invoke();
             yield return new WaitForSeconds(config.runTime);
 
             spriteRenderer.sprite = alertSprite;

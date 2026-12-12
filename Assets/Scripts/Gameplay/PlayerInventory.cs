@@ -15,11 +15,13 @@ namespace OfisChibi.Gameplay
         public event Action<int> CaffeineChanged;
         public event Action<int> ExcusesChanged;
         public event Action FormCollected;
+        public event Action<PickupKind> ItemAdded; // any pickup, for sound and effects
 
         public bool AddCaffeine()
         {
             if (Caffeine >= config.maxCaffeine) return false; // pocket full: leave the cup on the floor
             CaffeineChanged?.Invoke(++Caffeine);
+            ItemAdded?.Invoke(PickupKind.Caffeine);
             return true;
         }
 
@@ -34,6 +36,7 @@ namespace OfisChibi.Gameplay
         {
             if (Excuses >= config.maxExcuses) return false;
             ExcusesChanged?.Invoke(++Excuses);
+            ItemAdded?.Invoke(PickupKind.Excuse);
             return true;
         }
 
@@ -49,6 +52,7 @@ namespace OfisChibi.Gameplay
             if (HasForm) return;
             HasForm = true;
             FormCollected?.Invoke();
+            ItemAdded?.Invoke(PickupKind.Form);
         }
     }
 }

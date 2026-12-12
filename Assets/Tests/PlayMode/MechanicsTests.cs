@@ -175,9 +175,9 @@ namespace OfisChibi.Tests
             Place(player, Cell(9, 10));
 
             GameEvents.RaisePlayerCaught(micromanager);
-            yield return new WaitForFixedUpdate();
+            yield return new WaitForSeconds(0.8f); // the Hit flinch plays first
             Assert.Less(Vector2.Distance(player.transform.position, start), 0.1f, "player was not sent back to the lobby");
-            Assert.GreaterOrEqual(meter.Value, 39f, "catching did not raise suspicion");
+            Assert.GreaterOrEqual(meter.Value, 36f, "catching did not raise suspicion"); // +40, minus a little decay during the flinch
         }
 
         [UnityTest]

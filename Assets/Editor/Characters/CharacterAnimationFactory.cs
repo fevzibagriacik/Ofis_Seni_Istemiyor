@@ -16,9 +16,14 @@ namespace OfisChibi.EditorTools
         {
             var idle = SaveClip(BuildIdle(), $"{folder}/Character_Idle.anim");
             var run = SaveClip(BuildRun(), $"{folder}/Character_Run.anim");
+            var hit = SaveClip(BuildHit(), $"{folder}/Character_Hit.anim");
 
             var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-            if (existing != null) return existing; // keep transitions tuned by hand
+            if (existing != null)
+            {
+                AddHitState(existing, hit); // older controllers get the new state, other tuning is kept
+                return existing;
+            }
 
             var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -32,7 +37,49 @@ namespace OfisChibi.EditorTools
 
             AddTransition(idleState, runState, AnimatorConditionMode.Greater);
             AddTransition(runState, idleState, AnimatorConditionMode.Less);
+            AddHitState(controller, hit);
             return controller;
+        }
+
+        // Hit: from any state when the "Hit" trigger fires, plays once, then back to Idle.
+        static void AddHitState(AnimatorController controller, AnimationClip hit)
+        {
+            var machine = controller.layers[0].stateMachine;
+            foreach (var child in machine.states)
+                if (child.state.name == "Hit") return;
+
+            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            var hitState = machine.AddState("Hit");
+            hitState.motion = hit;
+
+            var enter = machine.AddAnyStateTransition(hitState);
+            enter.hasExitTime = false;
+            enter.duration = 0.02f;
+            enter.canTransitionToSelf = false;
+            enter.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
+
+            var back = hitState.AddTransition(machine.defaultState);
+            back.hasExitTime = true; // wait for the clip to finish
+            back.exitTime = 1f;
+            back.duration = 0.1f;
+        }
+
+        const float HitLength = 0.5f;
+
+        // Caught: squash, arms thrown up, head shakes. Plays once (no loop).
+        static AnimationClip BuildHit()
+        {
+            var clip = new AnimationClip { name = "Character_Hit" };
+            foreach (var dir in new[] { "Down", "Up", "Side" })
+            {
+                Curve(clip, $"{dir}/Upper", "m_LocalScale.x", HitLength, 1f, 1.12f, 0.95f, 1f);
+                Curve(clip, $"{dir}/Upper", "m_LocalScale.y", HitLength, 1f, 0.82f, 1.06f, 1f);
+                Curve(clip, $"{dir}/Upper", "m_LocalScale.z", HitLength, 1f, 1f);
+                Curve(clip, $"{dir}/Upper/arm_l", "localEulerAnglesRaw.z", HitLength, 0f, -70f, -60f, 0f);
+                Curve(clip, $"{dir}/Upper/arm_r", "localEulerAnglesRaw.z", HitLength, 0f, 70f, 60f, 0f);
+                Curve(clip, $"{dir}/Upper/head", "localEulerAnglesRaw.z", HitLength, 0f, 12f, -10f, 6f, 0f);
+            }
+            return clip;
         }
 
         static void AddTransition(AnimatorState from, AnimatorState to, AnimatorConditionMode mode)

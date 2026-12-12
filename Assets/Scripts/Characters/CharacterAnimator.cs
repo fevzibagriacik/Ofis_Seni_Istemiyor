@@ -7,10 +7,14 @@ namespace OfisChibi.Characters
     public class CharacterAnimator : MonoBehaviour
     {
         static readonly int SpeedParam = Animator.StringToHash("Speed");
+        static readonly int HitParam = Animator.StringToHash("Hit");
 
         [SerializeField] Rigidbody2D body;
         [SerializeField] Animator animator;
 
         void Update() => animator.SetFloat(SpeedParam, body.linearVelocity.magnitude);
+
+        // Plays the "Hit" state once (caught by an NPC), then the controller returns to Idle.
+        public void PlayHit() => animator.SetTrigger(HitParam);
     }
 }

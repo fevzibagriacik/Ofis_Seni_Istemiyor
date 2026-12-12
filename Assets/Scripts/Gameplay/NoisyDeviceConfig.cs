@@ -14,5 +14,9 @@ namespace OfisChibi.Gameplay
         public float alertTime = 1.5f;
         [Tooltip("Seconds before the device can be used again.")]
         public float cooldown = 6f;
+
+        [Header("Sound")]
+        public AudioClip runSound;
+        public AudioClip alertSound;
     }
 }

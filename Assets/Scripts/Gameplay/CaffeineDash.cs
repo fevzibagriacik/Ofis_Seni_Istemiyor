@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using OfisChibi.Player;
 using UnityEngine;
@@ -15,6 +16,7 @@ namespace OfisChibi.Gameplay
         float readyAt;
 
         public bool Dashing { get; private set; }
+        public event Action Dashed;
 
         void OnEnable() => input.DashPressed += TryDash;
         void OnDisable() => input.DashPressed -= TryDash;
@@ -24,6 +26,7 @@ namespace OfisChibi.Gameplay
             if (Dashing || movement.Locked || Time.time < readyAt) return;
             if (!inventory.UseCaffeine()) return;
             StartCoroutine(Dash());
+            Dashed?.Invoke();
         }
 
         IEnumerator Dash()

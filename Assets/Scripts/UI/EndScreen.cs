@@ -11,6 +11,7 @@ namespace OfisChibi.UI
         [SerializeField] GameObject panel;
         [SerializeField] Text title;
         [SerializeField] Button restartButton;
+        [SerializeField] Button menuButton;
         [SerializeField] string wonText = "STAJ ONAYLANDI";
         [SerializeField] string lostText = "Hafta sonu da gel, kadro konuşalım";
 
@@ -18,12 +19,14 @@ namespace OfisChibi.UI
         {
             game.StateChanged += Show;
             restartButton.onClick.AddListener(game.Restart);
+            menuButton.onClick.AddListener(game.QuitToMenu);
         }
 
         void OnDisable()
         {
             game.StateChanged -= Show;
             restartButton.onClick.RemoveListener(game.Restart);
+            menuButton.onClick.RemoveListener(game.QuitToMenu);
         }
 
         void Show(GameState state)

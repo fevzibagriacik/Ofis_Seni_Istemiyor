@@ -12,10 +12,13 @@ namespace OfisChibi.CameraRig
         [SerializeField] Tilemap levelBounds;
         [Tooltip("Seconds the camera needs to catch up. Small = tight, large = floaty.")]
         [SerializeField] float smoothTime = 0.15f;
+        [Tooltip("Optional: adds a shake on top of the follow position.")]
+        [SerializeField] CameraShake shake;
 
         Camera cam;
         Vector3 velocity;
         Bounds bounds;
+        Vector3 followPosition; // smooth position without the shake
 
         void Awake()
         {
@@ -29,15 +32,17 @@ namespace OfisChibi.CameraRig
         {
             if (target == null) return;
             Vector3 start = Clamp(target.position);
-            transform.position = new Vector3(start.x, start.y, transform.position.z);
+            followPosition = new Vector3(start.x, start.y, transform.position.z);
+            transform.position = followPosition;
         }
 
         void LateUpdate() // after everything moved this frame
         {
             if (target == null) return;
             Vector3 goal = Clamp(target.position);
-            goal.z = transform.position.z;
-            transform.position = Vector3.SmoothDamp(transform.position, goal, ref velocity, smoothTime);
+            goal.z = followPosition.z;
+            followPosition = Vector3.SmoothDamp(followPosition, goal, ref velocity, smoothTime);
+            transform.position = followPosition + (shake != null ? shake.Offset : Vector3.zero);
         }
 
         Vector3 Clamp(Vector3 p)
