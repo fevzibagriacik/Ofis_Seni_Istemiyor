@@ -1,0 +1,227 @@
+using System.Collections.Generic;
+using System.Linq;
+using OfisChibi.Characters;
+using OfisChibi.Player;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+
+namespace OfisChibi.EditorTools
+{
+    // Builds the cut-out rigs from Antigravity's part sprites:
+    //   Root (Rigidbody2D, collider, scripts)
+    //     Visual (Animator, SortingGroup)
+    //       Down / Up / Side
+    //         leg_l, leg_r          joints at the hip
+    //         Upper                 bobs up and down
+    //           body, arm_l, arm_r  arms jointed at the shoulder
+    //           head (+ hair)       jointed at the neck
+    // Rotating a joint turns the part around the hip/shoulder/neck instead of around the feet.
+    public static class CharacterRigBuilder
+    {
+        public const string PrefabFolder = "Assets/Prefabs/Characters";
+        const string AnimFolder = "Assets/Animation";
+        const string ControllerPath = AnimFolder + "/Character.controller";
+        const string MoveConfigPath = "Assets/Settings/Gameplay/PlayerMovementConfig.asset";
+        const string InputActionsPath = "Assets/Settings/InputSystem_Actions.inputactions";
+
+        static readonly string[] Directions = { "down", "up", "side" };
+
+        // Back-to-front order from teslim/001/README.md.
+        static readonly string[] FrontBackOrder = { "leg_l", "leg_r", "arm_l", "arm_r", "body", "head", "hair", "acc" };
+        static readonly string[] SideOrder = { "arm_l", "leg_l", "leg_r", "body", "head", "hair", "acc", "arm_r" };
+
+        [MenuItem("OfisChibi/Characters/Build Character Rigs")]
+        public static void BuildAll()
+        {
+            EnsureFolder("Assets/Prefabs", "Characters");
+            EnsureFolder("Assets", "Animation");
+            EnsureFolder("Assets/Settings", "Gameplay");
+
+            var controller = CharacterAnimationFactory.CreateController(ControllerPath, AnimFolder);
+            BuildPlayer(controller);
+            BuildNpc("micromanager", "Micromanager", controller);
+            BuildNpc("hr", "HR", controller);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static GameObject Load(string prefabName) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{prefabName}.prefab");
+
+        static void BuildPlayer(AnimatorController controller)
+        {
+            var root = BuildBody("player", "Player", ProjectSetup.PlayerLayer, controller);
+
+            var reader = root.AddComponent<PlayerInputReader>();
+            Set(reader, "moveAction", AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)
+                .OfType<InputActionReference>().First(r => r.name == "Player/Move"));
+
+            var movement = root.AddComponent<PlayerMovement>();
+            Set(movement, "config", LoadOrCreateMoveConfig());
+            Set(movement, "input", reader);
+
+            Save(root, "Player");
+        }
+
+        static void BuildNpc(string character, string prefabName, AnimatorController controller)
+        {
+            Save(BuildBody(character, prefabName, ProjectSetup.NpcLayer, controller), prefabName);
+        }
+
+        static GameObject BuildBody(string character, string name, string layer, AnimatorController controller)
+        {
+            var root = new GameObject(name) { layer = LayerMask.NameToLayer(layer) };
+
+            var body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 0f;
+            body.freezeRotation = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+            // Small capsule at the feet: in a 3/4 view only the feet touch walls and furniture.
+            var feet = root.AddComponent<CapsuleCollider2D>();
+            feet.direction = CapsuleDirection2D.Horizontal;
+            feet.size = new Vector2(0.5f, 0.26f);
+            feet.offset = new Vector2(0f, 0.13f);
+
+            var shadow = new GameObject("Shadow");
+            shadow.transform.SetParent(root.transform, false);
+            shadow.transform.localScale = new Vector3(0.6f, 0.6f, 1f);
+            var shadowRenderer = shadow.AddComponent<SpriteRenderer>();
+            shadowRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/vfx/vfx_shadow_ellipse.png");
+            shadowRenderer.sortingOrder = -1;
+
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            visual.AddComponent<SortingGroup>(); // all parts sort as one object against walls and props
+            var animator = visual.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+
+            var rigs = Directions.Select(d => BuildDirection(character, d, visual.transform)).ToArray();
+
+            var facing = root.AddComponent<CharacterFacing>();
+            Set(facing, "body", body);
+            Set(facing, "downRig", rigs[0]);
+            Set(facing, "upRig", rigs[1]);
+            Set(facing, "sideRig", rigs[2]);
+
+            var anim = root.AddComponent<CharacterAnimator>();
+            Set(anim, "body", body);
+            Set(anim, "animator", animator);
+            return root;
+        }
+
+        static GameObject BuildDirection(string character, string dir, Transform visual)
+        {
+            var rig = new GameObject(Capitalize(dir));
+            rig.transform.SetParent(visual, false);
+            var upper = new GameObject("Upper").transform;
+            upper.SetParent(rig.transform, false);
+
+            var order = dir == "side" ? SideOrder : FrontBackOrder;
+            var sprites = order.ToDictionary(p => p, p => LoadPart(character, dir, p));
+            var joints = new Dictionary<string, Transform>();
+
+            joints["leg_l"] = Joint("leg_l", sprites["leg_l"], rig.transform, Hip(sprites["leg_l"]));
+            joints["leg_r"] = Joint("leg_r", sprites["leg_r"], rig.transform, Hip(sprites["leg_r"]));
+            joints["body"] = Joint("body", sprites["body"], upper, Vector2.zero);
+            joints["arm_l"] = Joint("arm_l", sprites["arm_l"], upper, Shoulder(sprites["arm_l"]));
+            joints["arm_r"] = Joint("arm_r", sprites["arm_r"], upper, Shoulder(sprites["arm_r"]));
+            joints["head"] = Joint("head", sprites["head"], upper, Neck(sprites["head"]));
+            Attach("hair", sprites["hair"], joints["head"]);
+            // The accessory (tie, clipboard, folder) follows the part it overlaps most.
+            Attach("acc", sprites["acc"], BestOwner(sprites["acc"], sprites, joints));
+
+            for (int i = 0; i < order.Length; i++)
+                rig.GetComponentsInChildren<SpriteRenderer>(true).First(r => r.name == order[i] + "_sprite").sortingOrder = i;
+            return rig;
+        }
+
+        // A joint is an empty object at the pivot point; the sprite is its child, shifted back so it lines up.
+        static Transform Joint(string name, Sprite sprite, Transform parent, Vector2 pivot)
+        {
+            var joint = new GameObject(name).transform;
+            joint.SetParent(parent, false);
+            joint.localPosition = pivot;
+            AddSprite(name + "_sprite", sprite, joint, -pivot);
+            return joint;
+        }
+
+        static void Attach(string name, Sprite sprite, Transform owner) =>
+            AddSprite(name + "_sprite", sprite, owner, -(Vector2)owner.localPosition - ParentOffset(owner));
+
+        static void AddSprite(string name, Sprite sprite, Transform parent, Vector2 offset)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = offset;
+            go.AddComponent<SpriteRenderer>().sprite = sprite;
+        }
+
+        // Offset of a joint's parent from the direction rig (Upper starts at zero, so this is zero today).
+        static Vector2 ParentOffset(Transform joint) =>
+            joint.parent != null && joint.parent.name == "Upper" ? (Vector2)joint.parent.localPosition : Vector2.zero;
+
+        static Transform BestOwner(Sprite acc, Dictionary<string, Sprite> parts, Dictionary<string, Transform> joints)
+        {
+            var accRect = Rect(acc);
+            return new[] { "arm_l", "arm_r", "head", "body" }
+                .OrderByDescending(p => Overlap(accRect, Rect(parts[p])))
+                .Select(p => joints[p]).First();
+        }
+
+        // Pivot points from the visible pixels (the sprite mesh) of each part.
+        static Vector2 Hip(Sprite s) { var r = Rect(s); return new Vector2(r.center.x, r.yMax - 0.04f); }
+        static Vector2 Shoulder(Sprite s) { var r = Rect(s); return new Vector2(r.center.x, r.yMax - 0.06f); }
+        static Vector2 Neck(Sprite s) { var r = Rect(s); return new Vector2(r.center.x, r.yMin + 0.1f * r.height); }
+
+        static Rect Rect(Sprite s)
+        {
+            var v = s.vertices;
+            Vector2 min = v[0], max = v[0];
+            foreach (var p in v) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            return new Rect(min, max - min);
+        }
+
+        static float Overlap(Rect a, Rect b)
+        {
+            float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            float h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return w > 0f && h > 0f ? w * h : 0f;
+        }
+
+        static Sprite LoadPart(string character, string dir, string part) =>
+            AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/characters/{character}/chr_{character}_{dir}_{part}.png");
+
+        static PlayerMovementConfig LoadOrCreateMoveConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(MoveConfigPath);
+            if (config != null) return config;
+            config = ScriptableObject.CreateInstance<PlayerMovementConfig>();
+            AssetDatabase.CreateAsset(config, MoveConfigPath);
+            return config;
+        }
+
+        static void Set(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void Save(GameObject root, string prefabName)
+        {
+            PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{prefabName}.prefab");
+            Object.DestroyImmediate(root);
+        }
+
+        static void EnsureFolder(string parent, string child)
+        {
+            if (!AssetDatabase.IsValidFolder($"{parent}/{child}")) AssetDatabase.CreateFolder(parent, child);
+        }
+
+        static string Capitalize(string s) => char.ToUpper(s[0]) + s.Substring(1);
+    }
+}

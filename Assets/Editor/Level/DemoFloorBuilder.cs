@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using OfisChibi.CameraRig;
 
 namespace OfisChibi.EditorTools
 {
@@ -33,11 +34,12 @@ namespace OfisChibi.EditorTools
             { 'Z', ("GoalForm", 1) }, { 'c', ("CoffeeCup", 1) }, { 'e', ("ExcuseNote", 1) }, { 'A', ("Elevator", 2) },
         };
 
-        static readonly Dictionary<char, (string name, string sprite)> SpawnLetters = new Dictionary<char, (string, string)>
+        // Spawn letters -> marker name and the character prefab placed there.
+        static readonly Dictionary<char, (string name, string prefab)> SpawnLetters = new Dictionary<char, (string, string)>
         {
-            { 'P', ("Spawn_Player", "Assets/Art/characters/player/chr_player_down_ref.png") },
-            { 'M', ("Spawn_Micromanager", "Assets/Art/characters/micromanager/chr_micromanager_down_ref.png") },
-            { 'H', ("Spawn_HR", "Assets/Art/characters/hr/chr_hr_down_ref.png") },
+            { 'P', ("Spawn_Player", "Player") },
+            { 'M', ("Spawn_Micromanager", "Micromanager") },
+            { 'H', ("Spawn_HR", "HR") },
         };
 
         static string[] rows;
@@ -68,6 +70,8 @@ namespace OfisChibi.EditorTools
             props.SetParent(level.transform, false);
             var spawns = new GameObject("Spawns").transform;
             spawns.SetParent(level.transform, false);
+            var characters = new GameObject("Characters").transform;
+            characters.SetParent(level.transform, false);
 
             for (int y = 0; y < Height; y++)
             {
@@ -86,11 +90,11 @@ namespace OfisChibi.EditorTools
                     else if (PropLetters.TryGetValue(c, out var prop))
                         PlaceProp(prop.prefab, prop.width, x, y, cell, props);
                     else if (SpawnLetters.TryGetValue(c, out var spawn))
-                        PlaceSpawn(spawn.name, spawn.sprite, cell, spawns);
+                        PlaceSpawn(spawn.name, spawn.prefab, cell, spawns, characters);
                 }
             }
 
-            FocusCamera(spawns.Find("Spawn_Player"));
+            SetUpCamera(characters.Find("Player"), walls);
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
@@ -106,9 +110,9 @@ namespace OfisChibi.EditorTools
             {
                 go.layer = LayerMask.NameToLayer(layer);
                 renderer.mode = TilemapRenderer.Mode.Individual; // each wall tile sorts by Y against characters
-                go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Static;
-                go.AddComponent<TilemapCollider2D>().compositeOperation = Collider2D.CompositeOperation.Merge;
-                go.AddComponent<CompositeCollider2D>().geometryType = CompositeCollider2D.GeometryType.Polygons;
+                // One box per wall tile. (A CompositeCollider2D merge produced no geometry in the saved
+                // scene in Unity 6.3, so the plain tilemap collider is used.)
+                go.AddComponent<TilemapCollider2D>();
             }
             return go.GetComponent<Tilemap>();
         }
@@ -156,25 +160,33 @@ namespace OfisChibi.EditorTools
             instance.transform.position = new Vector3(cell.x + width / 2f, cell.y + 0.05f, 0f);
         }
 
-        static void PlaceSpawn(string name, string spritePath, Vector3Int cell, Transform parent)
+        static void PlaceSpawn(string name, string prefabName, Vector3Int cell, Transform spawns, Transform characters)
         {
             var spawn = new GameObject(name);
-            spawn.transform.SetParent(parent, false);
+            spawn.transform.SetParent(spawns, false);
             spawn.transform.position = new Vector3(cell.x + 0.5f, cell.y + 0.1f, 0f);
 
-            // Temporary picture until the rigged character prefab exists.
-            var placeholder = new GameObject("Placeholder");
-            placeholder.transform.SetParent(spawn.transform, false);
-            placeholder.AddComponent<SpriteRenderer>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            var prefab = CharacterRigBuilder.Load(prefabName);
+            if (prefab == null) return;
+            var character = (GameObject)PrefabUtility.InstantiatePrefab(prefab, characters);
+            character.name = prefabName;
+            character.transform.position = spawn.transform.position;
         }
 
-        static void FocusCamera(Transform target)
+        static void SetUpCamera(Transform player, Tilemap walls)
         {
             var cam = Camera.main;
-            if (cam == null || target == null) return;
+            if (cam == null || player == null) return;
             cam.orthographic = true;
             cam.orthographicSize = 6f;
-            cam.transform.position = new Vector3(target.position.x, target.position.y, -10f);
+            cam.transform.position = new Vector3(player.position.x, player.position.y, -10f);
+
+            var follow = cam.GetComponent<CameraFollow>();
+            if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
+            var so = new SerializedObject(follow);
+            so.FindProperty("target").objectReferenceValue = player;
+            so.FindProperty("levelBounds").objectReferenceValue = walls;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;

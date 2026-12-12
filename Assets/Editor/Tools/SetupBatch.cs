@@ -17,6 +17,7 @@ namespace OfisChibi.EditorTools
             TileSheetSlicer.SliceAll();
             TileAssetFactory.CreateAll();
             PropPrefabFactory.CreateAll();
+            CharacterRigBuilder.BuildAll();
             DemoFloorBuilder.Build();
 
             string shotDir = ArgValue("-shotDir");
