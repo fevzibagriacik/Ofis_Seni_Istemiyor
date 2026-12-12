@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using OfisChibi.AI;
+using OfisChibi.AI.Pathfinding;
 using OfisChibi.CameraRig;
 
 namespace OfisChibi.EditorTools
@@ -40,6 +42,13 @@ namespace OfisChibi.EditorTools
             { 'P', ("Spawn_Player", "Player") },
             { 'M', ("Spawn_Micromanager", "Micromanager") },
             { 'H', ("Spawn_HR", "HR") },
+        };
+
+        // Patrol loops from teslim/001/map/map_grid.md, in grid coordinates (x right, y down from the top row).
+        static readonly Dictionary<string, Vector2Int[]> PatrolLoops = new Dictionary<string, Vector2Int[]>
+        {
+            { "Micromanager", new[] { new Vector2Int(11, 9), new Vector2Int(11, 4), new Vector2Int(17, 4), new Vector2Int(17, 13), new Vector2Int(11, 13) } },
+            { "HR", new[] { new Vector2Int(24, 10), new Vector2Int(26, 10), new Vector2Int(26, 15), new Vector2Int(21, 15), new Vector2Int(21, 10) } },
         };
 
         static string[] rows;
@@ -94,6 +103,7 @@ namespace OfisChibi.EditorTools
                 }
             }
 
+            SetUpAi(level.transform, grid, floor, walls, glass, characters);
             SetUpCamera(characters.Find("Player"), walls);
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -171,6 +181,55 @@ namespace OfisChibi.EditorTools
             var character = (GameObject)PrefabUtility.InstantiatePrefab(prefab, characters);
             character.name = prefabName;
             character.transform.position = spawn.transform.position;
+        }
+
+        // Adds the A* grid and the patrol routes, and connects them to the NPCs in the scene.
+        static void SetUpAi(Transform level, GameObject grid, Tilemap floor, Tilemap walls, Tilemap glass, Transform characters)
+        {
+            var nav = grid.AddComponent<NavGrid>();
+            var navSo = new SerializedObject(nav);
+            navSo.FindProperty("floor").objectReferenceValue = floor;
+            var blocking = navSo.FindProperty("blockingTilemaps");
+            blocking.arraySize = 2;
+            blocking.GetArrayElementAtIndex(0).objectReferenceValue = walls;
+            blocking.GetArrayElementAtIndex(1).objectReferenceValue = glass;
+            navSo.FindProperty("obstacleLayers").intValue = LayerMask.GetMask(ProjectSetup.PropsLayer, ProjectSetup.CoverLayer);
+            navSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var routes = new GameObject("PatrolRoutes").transform;
+            routes.SetParent(level, false);
+
+            foreach (var loop in PatrolLoops)
+            {
+                var npc = characters.Find(loop.Key);
+                if (npc == null) continue;
+
+                var routeObject = new GameObject("Route_" + loop.Key);
+                routeObject.transform.SetParent(routes, false);
+                var route = routeObject.AddComponent<PatrolRoute>();
+                var routeSo = new SerializedObject(route);
+                var points = routeSo.FindProperty("points");
+                points.arraySize = loop.Value.Length;
+                for (int i = 0; i < loop.Value.Length; i++)
+                {
+                    var point = new GameObject("P" + i).transform;
+                    point.SetParent(routeObject.transform, false);
+                    var g = loop.Value[i];
+                    point.position = new Vector3(g.x + 0.5f, Height - 1 - g.y + 0.5f, 0f);
+                    points.GetArrayElementAtIndex(i).objectReferenceValue = point;
+                }
+                routeSo.ApplyModifiedPropertiesWithoutUndo();
+
+                SetReference(npc.GetComponent<NpcMotor>(), "grid", nav);
+                SetReference(npc.GetComponent<NpcBrain>(), "route", route);
+            }
+        }
+
+        static void SetReference(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void SetUpCamera(Transform player, Tilemap walls)

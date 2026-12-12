@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OfisChibi.AI;
 using OfisChibi.Characters;
 using OfisChibi.Player;
 using UnityEditor;
@@ -62,12 +63,51 @@ namespace OfisChibi.EditorTools
             Set(movement, "config", LoadOrCreateMoveConfig());
             Set(movement, "input", reader);
 
+            root.AddComponent<PlayerStealth>();
             Save(root, "Player");
         }
 
+        // NPC = body + motor (walks A* paths) + perception (eyes/ears) + brain (state machine) + alert icon.
+        // The NavGrid and PatrolRoute live in the scene, so DemoFloorBuilder connects them.
         static void BuildNpc(string character, string prefabName, AnimatorController controller)
         {
-            Save(BuildBody(character, prefabName, ProjectSetup.NpcLayer, controller), prefabName);
+            var root = BuildBody(character, prefabName, ProjectSetup.NpcLayer, controller);
+            root.GetComponent<Rigidbody2D>().mass = 5f; // the player cannot shove NPCs around
+            var config = NpcConfigFactory.LoadOrCreate(prefabName);
+
+            var motor = root.AddComponent<NpcMotor>();
+            Set(motor, "facing", root.GetComponent<CharacterFacing>());
+
+            var perception = root.AddComponent<NpcPerception>();
+            Set(perception, "config", config);
+            Set(perception, "motor", motor);
+            SetMask(perception, "sightBlockers", LayerMask.GetMask(ProjectSetup.WallsLayer, ProjectSetup.CoverLayer));
+
+            var brain = root.AddComponent<NpcBrain>();
+            Set(brain, "config", config);
+            Set(brain, "motor", motor);
+            Set(brain, "perception", perception);
+
+            var iconObject = new GameObject("AlertIcon");
+            iconObject.transform.SetParent(root.transform, false);
+            iconObject.transform.localPosition = new Vector3(0f, 1.75f, 0f); // above the head
+            var iconRenderer = iconObject.AddComponent<SpriteRenderer>();
+            iconRenderer.sortingOrder = 100;
+            iconRenderer.enabled = false;
+            var icon = iconObject.AddComponent<NpcAlertIcon>();
+            Set(icon, "brain", brain);
+            Set(icon, "icon", iconRenderer);
+            Set(icon, "suspicious", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/hud/hud_npc_suspicious.png"));
+            Set(icon, "alert", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/hud/hud_npc_alert.png"));
+
+            Save(root, prefabName);
+        }
+
+        static void SetMask(Object target, string field, int mask)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).intValue = mask;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static GameObject BuildBody(string character, string name, string layer, AnimatorController controller)
