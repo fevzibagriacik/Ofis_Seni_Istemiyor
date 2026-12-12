@@ -1,4 +1,5 @@
 using System.Linq;
+using OfisChibi.AI;
 using OfisChibi.Core;
 using OfisChibi.Gameplay;
 using UnityEditor;
@@ -49,7 +50,34 @@ namespace OfisChibi.EditorTools
             EditProp("CoffeeCup", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Caffeine));
             EditProp("ExcuseNote", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Excuse));
             EditProp("GoalForm", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Form));
-            EditProp("Elevator", root => Ensure<ElevatorExit>(root));
+            EditProp("Elevator", root => Ensure<LevelExit>(root));
+
+            // Kat 2 (teslim/002)
+            EditProp("GoalStamp", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Form));
+            EditProp("EmergencyExit", root =>
+            {
+                var exit = Ensure<LevelExit>(root);
+                Set(exit, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+                Set(exit, "lockedSprite", Prop("prop_emergency_exit_locked"));
+                Set(exit, "openSprite", Prop("prop_emergency_exit_open"));
+            });
+            EditProp("SecurityDoor", root =>
+            {
+                var door = Ensure<SecurityDoor>(root);
+                Set(door, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+                Set(door, "blocker", root.GetComponent<BoxCollider2D>());
+                Set(door, "lockedSprite", Prop("prop_security_door_locked"));
+                Set(door, "openSprite", Prop("prop_security_door_open"));
+            });
+            EditProp("SecurityButton", root =>
+            {
+                var button = Ensure<SecurityButton>(root);
+                Set(button, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+                Set(button, "offSprite", Prop("prop_security_button_off"));
+                Set(button, "onSprite", Prop("prop_security_button_on"));
+            });
+
+            CreateBarks();
             AssetDatabase.SaveAssets();
         }
 
@@ -92,6 +120,26 @@ namespace OfisChibi.EditorTools
             if (config.runSound == null) config.runSound = Sfx(run);
             if (config.alertSound == null) config.alertSound = Sfx(alert);
             EditorUtility.SetDirty(config);
+        }
+
+        // Speech-bubble lines, word for word from Antigravity's teslim/002 README (section 3).
+        // Created once; edit them in the Inspector afterwards.
+        static void CreateBarks()
+        {
+            LoadOrCreate<NpcBarks>("NpcBarks_Micromanager", b =>
+            {
+                b.patrol = new[] { "Herkes ekrana bakıyor mu?", "Bu iş beş dakikalık.", "Excel açan stajyer candır." };
+                b.suspicious = new[] { "O ses mutfaktan mı?", "Biri mikrodalgayı mı açtı?", "Kim var orada, bakayım?" };
+                b.chase = new[] { "Bir dakikan var mı?", "Dur, acil revizyon geldi!", "Bunu toplantıda konuşalım!" };
+                b.excuse = new[] { "Başka toplantın mı var?", "Hemen not alıyorum, bekle.", "Takvimine bakarım, sonra konuşuruz." };
+            });
+            LoadOrCreate<NpcBarks>("NpcBarks_HR", b =>
+            {
+                b.patrol = new[] { "Yeni kadrolar sandalyeye hazır.", "Takvimler boş kalmamalı.", "Cuma oryantasyonu gibisi yok." };
+                b.suspicious = new[] { "Buralarda bir stajyer mi?", "Fotokopi yine mi çalışıyor?", "Şu sese bir bakalım." };
+                b.chase = new[] { "Sürpriz oryantasyon zamanı!", "Boş ekrana bakma, gel!", "Kadroya geçmeye hazır mısın?" };
+                b.excuse = new[] { "Mazeretini dosyaya ekliyorum...", "Bunu İK kuruluna sorayım.", "Tamam, takvimi güncelliyorum." };
+            });
         }
 
         static void SetUpNoisy(GameObject root, NoisyDeviceConfig config, string idle, string running, string alert)

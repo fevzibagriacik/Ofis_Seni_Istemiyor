@@ -13,6 +13,8 @@ namespace OfisChibi.Core
     {
         [SerializeField] InputActionReference pauseAction;
         [SerializeField] string menuScene = "MainMenu";
+        [Tooltip("Scene loaded after winning this level. Empty = this is the last level.")]
+        [SerializeField] string nextScene = "";
 
         InputAction pause; // own copy of the action, like PlayerInputReader
 
@@ -64,6 +66,14 @@ namespace OfisChibi.Core
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public bool HasNextLevel => !string.IsNullOrEmpty(nextScene);
+
+        public void LoadNextLevel()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(nextScene);
         }
 
         public void QuitToMenu()

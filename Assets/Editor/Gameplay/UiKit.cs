@@ -15,8 +15,10 @@ namespace OfisChibi.EditorTools
         public static readonly Color Ink = new Color32(0x24, 0x20, 0x38, 0xFF);       // palette "ink"
         public static readonly Color Blue = new Color32(0x3F, 0x72, 0xC4, 0xFF);      // palette "intern_blue"
 
-        static Font font;
-        static Font Font => font != null ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        // Fonts from teslim/002 (SIL OFL 1.1): Nunito for text, Baloo 2 for titles.
+        public static Font Body => AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/fonts/Nunito.ttf");
+        public static Font Title => AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/fonts/Baloo2.ttf");
+        static Font Font => Body;
 
         public static Sprite Hud(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/hud/{name}.png");
 
@@ -85,6 +87,7 @@ namespace OfisChibi.EditorTools
             var anchor = centered ? new Vector2(0.5f, 0.5f) : new Vector2(0, 1);
             var label = Rect(parent, name, anchor, position, size).gameObject.AddComponent<Text>();
             label.font = Font;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.text = text;
             label.fontSize = fontSize;
             label.fontStyle = FontStyle.Bold;

@@ -19,16 +19,44 @@ namespace OfisChibi.EditorTools
             PropPrefabFactory.CreateAll();
             GameplayAssetsFactory.CreateAll();
             CharacterRigBuilder.BuildAll();
-            DemoFloorBuilder.Build();
+            LevelBuilder.BuildAll();
             MenuSceneBuilder.Build();
 
             string shotDir = ArgValue("-shotDir");
             if (shotDir == null) return;
-            EditorSceneManager.OpenScene(DemoFloorBuilder.ScenePath);
+            EditorSceneManager.OpenScene(LevelBuilder.Kat2.ScenePath);
+            Capture(Path.Combine(shotDir, "kat2_full.png"), new Vector2(17f, 11f), 11.5f, 1800, 1200);
+            EditorSceneManager.OpenScene(LevelBuilder.Kat1.ScenePath);
             Capture(Path.Combine(shotDir, "demo_floor_full.png"), new Vector2(15f, 10f), 10f, 1800, 1200);
             var player = GameObject.Find("Spawn_Player");
             if (player != null)
                 Capture(Path.Combine(shotDir, "demo_floor_player.png"), player.transform.position, 6f, 1600, 900);
+        }
+
+        // Preview of the menu and the in-game UI (not saved): screen-space canvases are drawn by the
+        // preview camera for the shot, because a batch-mode camera render does not include overlay UI.
+        // Unity.exe -batchmode -projectPath <p> -executeMethod OfisChibi.EditorTools.SetupBatch.CaptureUi -shotDir <dir> -quit
+        public static void CaptureUi()
+        {
+            string shotDir = ArgValue("-shotDir");
+            if (shotDir == null) return;
+
+            EditorSceneManager.OpenScene("Assets/Scenes/MainMenu.unity");
+            Capture(Path.Combine(shotDir, "ui_menu.png"), Vector2.zero, 5f, 1920, 1080);
+
+            EditorSceneManager.OpenScene(LevelBuilder.Kat1.ScenePath);
+            var npc = GameObject.Find("Micromanager");
+            var bubble = npc.transform.Find("Speech/Bubble").gameObject;
+            bubble.SetActive(true);
+            bubble.GetComponentInChildren<UnityEngine.UI.Text>().text = "Dur, acil revizyon geldi!";
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)bubble.transform);
+            Capture(Path.Combine(shotDir, "ui_hud.png"), npc.transform.position, 5f, 1920, 1080);
+
+            var end = GameObject.Find("HUD/EndScreen").transform.Find("Panel").gameObject;
+            end.SetActive(true);
+            end.transform.Find("Title").GetComponent<UnityEngine.UI.Text>().text = "İlk imza tamam. Asansör nedense yukarı çıkıyor...";
+            end.transform.Find("Restart").gameObject.SetActive(false);
+            Capture(Path.Combine(shotDir, "ui_end.png"), npc.transform.position, 5f, 1920, 1080);
         }
 
         static void Capture(string path, Vector2 center, float orthoSize, int width, int height)
@@ -43,6 +71,14 @@ namespace OfisChibi.EditorTools
 
             var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
+            foreach (var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (canvas.renderMode == RenderMode.WorldSpace) continue;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+            }
+            Canvas.ForceUpdateCanvases();
             cam.Render();
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);

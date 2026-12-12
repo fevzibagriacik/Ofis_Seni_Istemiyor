@@ -59,6 +59,7 @@ namespace OfisChibi.EditorTools
         static Vector4 NineSliceBorder(string path)
         {
             if (path.Contains("hud_panel_9slice")) return new Vector4(24, 24, 24, 24);
+            if (path.Contains("hud_speech_9slice")) return new Vector4(24, 24, 24, 24); // teslim/002
             if (path.Contains("hud_btn_")) return new Vector4(20, 24, 20, 20);
             return Vector4.zero;
         }

@@ -107,7 +107,7 @@ namespace OfisChibi.EditorTools
         }
 
         // NPC = body + motor (walks A* paths) + perception (eyes/ears) + brain (state machine) + alert icon.
-        // The NavGrid and PatrolRoute live in the scene, so DemoFloorBuilder connects them.
+        // The NavGrid and PatrolRoute live in the scene, so LevelBuilder connects them.
         static void BuildNpc(string character, string prefabName, AnimatorController controller)
         {
             var root = BuildBody(character, prefabName, ProjectSetup.NpcLayer, controller);
@@ -139,7 +139,65 @@ namespace OfisChibi.EditorTools
             Set(icon, "suspicious", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/hud/hud_npc_suspicious.png"));
             Set(icon, "alert", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/hud/hud_npc_alert.png"));
 
+            var barks = GameplayAssetsFactory.Load<NpcBarks>(prefabName == "HR" ? "NpcBarks_HR" : "NpcBarks_Micromanager");
+            BuildSpeechBubble(root, brain, barks);
+
             Save(root, prefabName);
+        }
+
+        // World-space canvas over the head: a 9-slice bubble that grows with its text, and a tail under it.
+        static void BuildSpeechBubble(GameObject root, NpcBrain brain, NpcBarks barks)
+        {
+            var canvasObject = new GameObject("Speech", typeof(RectTransform));
+            var canvasRect = (RectTransform)canvasObject.transform;
+            canvasRect.SetParent(root.transform, false);
+            canvasRect.localPosition = new Vector3(0f, 2.05f, 0f);
+            canvasRect.localScale = Vector3.one * 0.0075f; // 1 canvas pixel = 0.0075 world units
+            canvasRect.sizeDelta = new Vector2(600, 200);
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 110; // above characters and the ?/! icon
+
+            var bubble = new GameObject("Bubble", typeof(RectTransform));
+            var bubbleRect = (RectTransform)bubble.transform;
+            bubbleRect.SetParent(canvasRect, false);
+            bubbleRect.anchorMin = bubbleRect.anchorMax = bubbleRect.pivot = new Vector2(0.5f, 0f);
+            var background = bubble.AddComponent<UnityEngine.UI.Image>();
+            background.sprite = UiKit.Hud("hud_speech_9slice");
+            background.type = UnityEngine.UI.Image.Type.Sliced;
+            var layout = bubble.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(22, 22, 12, 14);
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            var fitter = bubble.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            var textObject = new GameObject("Text", typeof(RectTransform));
+            textObject.transform.SetParent(bubbleRect, false);
+            var label = textObject.AddComponent<UnityEngine.UI.Text>();
+            label.font = UiKit.Body;
+            label.fontSize = 30;
+            label.fontStyle = FontStyle.Bold;
+            label.color = UiKit.Ink;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow; // lines are short (max 6 words)
+
+            var tail = new GameObject("Tail", typeof(RectTransform));
+            var tailRect = (RectTransform)tail.transform;
+            tailRect.SetParent(bubbleRect, false);
+            tailRect.anchorMin = tailRect.anchorMax = new Vector2(0.5f, 0f);
+            tailRect.pivot = new Vector2(0.5f, 1f);
+            tailRect.anchoredPosition = new Vector2(0f, 4f);
+            tailRect.sizeDelta = new Vector2(32, 24);
+            tail.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+            tail.AddComponent<UnityEngine.UI.Image>().sprite = UiKit.Hud("hud_speech_tail");
+
+            var speech = root.AddComponent<NpcSpeechBubble>();
+            Set(speech, "brain", brain);
+            Set(speech, "barks", barks);
+            Set(speech, "bubble", bubble);
+            Set(speech, "label", label);
+            bubble.SetActive(false);
         }
 
         static void SetMask(Object target, string field, int mask)

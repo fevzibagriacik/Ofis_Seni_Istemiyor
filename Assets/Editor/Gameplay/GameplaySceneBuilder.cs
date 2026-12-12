@@ -11,12 +11,12 @@ namespace OfisChibi.EditorTools
     // Adds the scene-level game objects of a level: the game-state manager, the suspicion meter,
     // audio (music, effects), particle feedback, camera shake, the EventSystem and the HUD canvas
     // (caffeine, excuses, task, suspicion, pause and end panels).
-    // Called by DemoFloorBuilder; it replaces these objects each time it runs.
+    // Called by LevelBuilder for each floor; it replaces these objects each time it runs.
     public static class GameplaySceneBuilder
     {
         static readonly Color SuspicionRed = new Color(0.90f, 0.33f, 0.24f);
 
-        public static void Build(GameObject player)
+        public static void Build(GameObject player, string nextScene, string wonText)
         {
             foreach (var name in new[] { "Game", "Audio", "HUD", "EventSystem" })
             {
@@ -27,13 +27,21 @@ namespace OfisChibi.EditorTools
             var game = new GameObject("Game");
             var state = game.AddComponent<GameStateManager>();
             GameplayAssetsFactory.Set(state, "pauseAction", GameplayAssetsFactory.Action("Player/Pause"));
+            SetString(state, "nextScene", nextScene);
             var meter = game.AddComponent<SuspicionMeter>();
             GameplayAssetsFactory.Set(meter, "config", GameplayAssetsFactory.Load<SuspicionConfig>("SuspicionConfig"));
 
             BuildAudioAndFeedback(player, meter);
             AddCameraShake();
             UiKit.EventSystem();
-            BuildHud(player, state, meter);
+            BuildHud(player, state, meter, wonText);
+        }
+
+        static void SetString(Object target, string field, string value)
+        {
+            var so = new UnityEditor.SerializedObject(target);
+            so.FindProperty(field).stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void BuildAudioAndFeedback(GameObject player, SuspicionMeter meter)
@@ -53,7 +61,8 @@ namespace OfisChibi.EditorTools
             GameplayAssetsFactory.Set(sfx, "music", music);
             foreach (var (field, clip) in new[] {
                 ("caffeine", "kafein"), ("excuse", "kagit"), ("form", "damga"), ("dashClip", "kahve"), ("throwClip", "firlat"),
-                ("spotted", "alarm"), ("caught", "vurulma"), ("won", "jingle_imza"), ("lost", "jingle_gunsonu") })
+                ("spotted", "alarm"), ("caught", "vurulma"), ("won", "jingle_imza"), ("lost", "jingle_gunsonu"),
+                ("buttonBeep", "bildirim"), ("doorOpen", "kapi_acil"), ("exitUnlocked", "dogru") })
                 GameplayAssetsFactory.Set(sfx, field, GameplayAssetsFactory.Sfx(clip));
 
             var vfx = audio.AddComponent<GameplayVfx>();
@@ -72,14 +81,14 @@ namespace OfisChibi.EditorTools
             GameplayAssetsFactory.Set(cam.GetComponent<CameraFollow>(), "shake", shake);
         }
 
-        static void BuildHud(GameObject player, GameStateManager state, SuspicionMeter meter)
+        static void BuildHud(GameObject player, GameStateManager state, SuspicionMeter meter, string wonText)
         {
             var inventory = player.GetComponent<PlayerInventory>();
             var abilities = GameplayAssetsFactory.Load<PlayerAbilityConfig>("PlayerAbilityConfig");
             var hud = UiKit.Canvas("HUD");
 
             // Top-left: pockets.
-            var pockets = UiKit.Panel(hud.transform, "Pockets", new Vector2(0, 1), new Vector2(24, -24), new Vector2(560, 120));
+            var pockets = UiKit.Panel(hud.transform, "Pockets", new Vector2(0, 1), new Vector2(24, -24), new Vector2(600, 120));
             UiKit.Icon(pockets, "CaffeineIcon", "hud_icon_caffeine", new Vector2(24, -28));
             var caffeineFill = UiKit.Bar(pockets, "CaffeineBar", new Vector2(96, -36), Color.white);
             var caffeine = pockets.gameObject.AddComponent<CaffeineHud>();
@@ -110,7 +119,7 @@ namespace OfisChibi.EditorTools
             var pauseRoot = new GameObject("PauseMenu", typeof(RectTransform));
             pauseRoot.transform.SetParent(hud.transform, false);
             var pausePanel = UiKit.Overlay(pauseRoot.transform, "Panel", new Vector2(720, 680));
-            UiKit.Label(pausePanel, "Title", "Mola", new Vector2(0, 260), new Vector2(560, 90), 56, TextAnchor.MiddleCenter, true);
+            UiKit.Label(pausePanel, "Title", "Mola", new Vector2(0, 260), new Vector2(560, 90), 56, TextAnchor.MiddleCenter, true).font = UiKit.Title;
             UiKit.VolumeSlider(pausePanel, "Müzik", VolumeChannel.Music, new Vector2(0, 170));
             UiKit.VolumeSlider(pausePanel, "Efekt", VolumeChannel.Sfx, new Vector2(0, 110));
             var resume = UiKit.Button(pausePanel, "Resume", "Devam", new Vector2(0, 10));
@@ -127,9 +136,11 @@ namespace OfisChibi.EditorTools
             // End panel.
             var endRoot = new GameObject("EndScreen", typeof(RectTransform));
             endRoot.transform.SetParent(hud.transform, false);
-            var endPanel = UiKit.Overlay(endRoot.transform, "Panel", new Vector2(720, 480));
-            var title = UiKit.Label(endPanel, "Title", "", new Vector2(0, 110), new Vector2(620, 160), 44, TextAnchor.MiddleCenter, true);
+            var endPanel = UiKit.Overlay(endRoot.transform, "Panel", new Vector2(760, 480));
+            var title = UiKit.Label(endPanel, "Title", "", new Vector2(0, 110), new Vector2(660, 170), 44, TextAnchor.MiddleCenter, true);
+            title.font = UiKit.Title;
             var restart = UiKit.Button(endPanel, "Restart", "Yeniden Başla", new Vector2(0, -40));
+            var next = UiKit.Button(endPanel, "Continue", "Devam", new Vector2(0, -40));
             var menu = UiKit.Button(endPanel, "Menu", "Ana Menü", new Vector2(0, -140));
             var end = endRoot.AddComponent<EndScreen>();
             GameplayAssetsFactory.Set(end, "game", state);
@@ -137,6 +148,8 @@ namespace OfisChibi.EditorTools
             GameplayAssetsFactory.Set(end, "title", title);
             GameplayAssetsFactory.Set(end, "restartButton", restart);
             GameplayAssetsFactory.Set(end, "menuButton", menu);
+            GameplayAssetsFactory.Set(end, "continueButton", next);
+            SetString(end, "wonText", wonText);
             endPanel.gameObject.SetActive(false);
         }
     }

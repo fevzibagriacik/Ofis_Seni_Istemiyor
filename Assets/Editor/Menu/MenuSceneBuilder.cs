@@ -7,12 +7,13 @@ using UnityEngine.SceneManagement;
 
 namespace OfisChibi.EditorTools
 {
-    // Builds Assets/Scenes/MainMenu.unity: title, Başla / Ses / Çıkış buttons, a sound panel with
-    // the two volume sliders, title music. Also puts MainMenu first in the build settings.
+    // Builds Assets/Scenes/MainMenu.unity: Antigravity's background and logo (teslim/002), Başla / Ses / Çıkış
+    // buttons, a sound panel with the two volume sliders, title music. Also sets the build order:
+    // MainMenu, Kat 1, Kat 2.
     public static class MenuSceneBuilder
     {
         const string ScenePath = "Assets/Scenes/MainMenu.unity";
-        const string GameScenePath = "Assets/Scenes/DemoFloor.unity";
+
 
         [MenuItem("OfisChibi/Setup/Build Main Menu")]
         public static void Build()
@@ -35,12 +36,22 @@ namespace OfisChibi.EditorTools
             var canvas = UiKit.Canvas("Menu");
             var root = (RectTransform)canvas.transform;
 
-            var title = UiKit.Label(root, "Title", "Ofis Seni İstemiyor", new Vector2(0, 260), new Vector2(1400, 160), 110, TextAnchor.MiddleCenter, true);
-            title.color = Color.white;
+            // Full-screen background; the left side is kept empty for the logo and the buttons.
+            var background = UiKit.Rect(root, "Background", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            background.anchorMin = Vector2.zero;
+            background.anchorMax = Vector2.one;
+            var backgroundImage = background.gameObject.AddComponent<UnityEngine.UI.Image>();
+            backgroundImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/menu/background.png");
+            backgroundImage.preserveAspect = false;
 
-            var play = UiKit.Button(root, "Play", "Başla", new Vector2(0, 40));
-            var sound = UiKit.Button(root, "Sound", "Ses", new Vector2(0, -60));
-            var quit = UiKit.Button(root, "Quit", "Çıkış", new Vector2(0, -160));
+            var logo = UiKit.Rect(root, "Logo", new Vector2(0, 1), new Vector2(110, -70), new Vector2(840, 210)).gameObject.AddComponent<UnityEngine.UI.Image>();
+            logo.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/menu/logo.png");
+            logo.preserveAspect = true;
+
+            var buttons = UiKit.Rect(root, "Buttons", new Vector2(0, 0.5f), new Vector2(370, -40), new Vector2(10, 10));
+            var play = UiKit.Button(buttons, "Play", "Başla", new Vector2(0, 100));
+            var sound = UiKit.Button(buttons, "Sound", "Ses", new Vector2(0, 0));
+            var quit = UiKit.Button(buttons, "Quit", "Çıkış", new Vector2(0, -100));
 
             var settings = UiKit.Panel(root, "SoundPanel", new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(620, 320));
             UiKit.VolumeSlider(settings, "Müzik", VolumeChannel.Music, new Vector2(0, 90));
@@ -53,12 +64,14 @@ namespace OfisChibi.EditorTools
             UnityEditor.Events.UnityEventTools.AddPersistentListener(sound.onClick, menu.ToggleSettings);
             UnityEditor.Events.UnityEventTools.AddPersistentListener(close.onClick, menu.ToggleSettings);
             UnityEditor.Events.UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
+            settings.gameObject.SetActive(false); // opened with "Ses"
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(ScenePath, true),
-                new EditorBuildSettingsScene(GameScenePath, true),
+                new EditorBuildSettingsScene(LevelBuilder.Kat1.ScenePath, true),
+                new EditorBuildSettingsScene(LevelBuilder.Kat2.ScenePath, true),
             };
         }
     }

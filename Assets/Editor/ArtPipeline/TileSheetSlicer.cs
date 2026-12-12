@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace OfisChibi.EditorTools
 {
-    // Cuts the 128 px tile sheets into named sprites. Names follow teslim/001/tiles/tiles_index.md.
+    // Cuts the 128 px tile sheets into named sprites. Floor names follow teslim/001/tiles/tiles_index.md,
+    // wall names the renewed set in teslim/002/tiles/tiles_index.md (5 x 6 cells).
     public static class TileSheetSlicer
     {
         public const int CellSize = 128;
@@ -20,17 +21,19 @@ namespace OfisChibi.EditorTools
 
         static readonly string[] WallNames =
         {
-            "wall_top_edge", "wall_front_face", "wall_side_left", "wall_side_right",
-            "wall_outer_tl", "wall_outer_tr", "wall_outer_bl", "wall_outer_br",
-            "wall_inner_tl", "wall_inner_tr", "wall_inner_bl", "wall_inner_br",
-            "wall_doorway_h", "wall_doorway_v", "wall_glass_h", "wall_glass_v",
+            "wall_h", "wall_v", "wall_front", "wall_center", "wall_pillar",
+            "wall_corner_tl", "wall_corner_tr", "wall_corner_bl", "wall_corner_br", "wall_cross",
+            "wall_inner_tl", "wall_inner_tr", "wall_inner_bl", "wall_inner_br", "wall_front_end_l",
+            "wall_t_down", "wall_t_up", "wall_t_right", "wall_t_left", "wall_front_end_r",
+            "wall_end_left", "wall_end_right", "wall_end_top", "wall_end_bottom", "wall_glass_h",
+            "wall_doorway_h", "wall_doorway_v", "wall_glass_v", "wall_side_left", "wall_side_right",
         };
 
         [MenuItem("OfisChibi/Art/Slice Tile Sheets")]
         public static void SliceAll()
         {
             Slice(FloorSheet, 4, 2, FloorNames);
-            Slice(WallSheet, 4, 4, WallNames);
+            Slice(WallSheet, 5, 6, WallNames);
         }
 
         static void Slice(string path, int columns, int rows, string[] names)

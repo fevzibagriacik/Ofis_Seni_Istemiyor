@@ -243,3 +243,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd2bc17535fa5374ebc18b9ced955f4d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: OfisChibi::OfisChibi.Gameplay.ElevatorExit
+  spriteRenderer: {fileID: 0}
+  lockedSprite: {fileID: 0}
+  openSprite: {fileID: 0}

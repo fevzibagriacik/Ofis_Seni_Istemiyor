@@ -38,6 +38,13 @@ namespace OfisChibi.EditorTools
             new PropDef("CoffeeCup", "prop_coffee_cup", ProjectSetup.TriggersLayer, 0.6f, 0.6f, true),
             new PropDef("ExcuseNote", "prop_excuse_item", ProjectSetup.TriggersLayer, 0.6f, 0.6f, true),
             new PropDef("Elevator", "prop_elevator_door", ProjectSetup.TriggersLayer, 1.8f, 0.6f, true),
+            // Kat 2 (teslim/002)
+            new PropDef("ElevatorArrival", "prop_elevator_door", ProjectSetup.PropsLayer, 1.8f, 0.5f),
+            new PropDef("AssetTagChair", "prop_chair_asset_tag", ProjectSetup.PropsLayer, 0.5f, 0.3f),
+            new PropDef("GoalStamp", "prop_goal_gm_stamp", ProjectSetup.TriggersLayer, 0.8f, 0.8f, true),
+            new PropDef("SecurityButton", "prop_security_button_off", ProjectSetup.PropsLayer, 0.5f, 0.3f),
+            new PropDef("SecurityDoor", "prop_security_door_locked", ProjectSetup.PropsLayer, 1f, 1f),
+            new PropDef("EmergencyExit", "prop_emergency_exit_locked", ProjectSetup.TriggersLayer, 1.8f, 0.6f, true),
         };
 
         [MenuItem("OfisChibi/Art/Create Prop Prefabs")]

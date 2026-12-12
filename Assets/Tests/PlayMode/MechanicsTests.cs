@@ -188,7 +188,7 @@ namespace OfisChibi.Tests
             yield return null;
             Assert.AreEqual(GameState.Lost, game.State);
             var title = GameObject.Find("HUD/EndScreen/Panel/Title").GetComponent<UnityEngine.UI.Text>();
-            Assert.AreEqual("Hafta sonu da gel, kadro konuşalım", title.text);
+            Assert.AreEqual("Kadroya alındın. Yeni yerin: lobi, sandalye no 0112.", title.text);
 
             game.Restart();
             yield return null;

@@ -23,6 +23,9 @@ namespace OfisChibi.Audio
         [SerializeField] AudioClip caught;
         [SerializeField] AudioClip won;
         [SerializeField] AudioClip lost;
+        [SerializeField] AudioClip buttonBeep;
+        [SerializeField] AudioClip doorOpen;
+        [SerializeField] AudioClip exitUnlocked;
 
         NoisyDevice[] devices;
 
@@ -36,6 +39,10 @@ namespace OfisChibi.Audio
                 d.Started += () => SfxPlayer.Play(d.Config.runSound);
                 d.WentOff += _ => SfxPlayer.Play(d.Config.alertSound);
             }
+            // Kat 2 objects (absent in Kat 1, then these loops do nothing).
+            foreach (var button in FindObjectsByType<SecurityButton>(FindObjectsSortMode.None)) button.Pressed += () => SfxPlayer.Play(buttonBeep);
+            foreach (var door in FindObjectsByType<SecurityDoor>(FindObjectsSortMode.None)) door.Opened += () => SfxPlayer.Play(doorOpen);
+            foreach (var exit in FindObjectsByType<LevelExit>(FindObjectsSortMode.None)) exit.Unlocked += () => SfxPlayer.Play(exitUnlocked);
         }
 
         void OnEnable()
