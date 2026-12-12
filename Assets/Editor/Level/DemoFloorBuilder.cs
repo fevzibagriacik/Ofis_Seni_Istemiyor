@@ -1,0 +1,184 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+namespace OfisChibi.EditorTools
+{
+    // Level import tool: reads the ASCII floor plan from Antigravity (Assets/Level/demo_floor_grid.txt)
+    // and paints it into real Tilemaps in DemoFloor.unity. After that the level is edited
+    // by hand with the Tile Palette; running this again rebuilds the "Level" object from the text.
+    public static class DemoFloorBuilder
+    {
+        public const string ScenePath = "Assets/Scenes/DemoFloor.unity";
+        const string GridPath = "Assets/Level/demo_floor_grid.txt";
+        const string TemplateScene = "Assets/Scenes/SampleScene.unity";
+
+        // Floor letters and the tiles they use.
+        static readonly Dictionary<char, string[]> FloorTiles = new Dictionary<char, string[]>
+        {
+            { '.', new[] { "floor_carpet_a", "floor_carpet_a", "floor_carpet_a", "floor_carpet_b", "floor_carpet_c" } },
+            { 'k', new[] { "floor_kitchen_a", "floor_kitchen_b" } },
+            { 'm', new[] { "floor_meeting_wood" } },
+            { 'l', new[] { "floor_lobby_marble" } },
+            { 'f', new[] { "floor_copyroom_tile" } },
+        };
+
+        // Prop letters -> prefab name and width in tiles.
+        static readonly Dictionary<char, (string prefab, int width)> PropLetters = new Dictionary<char, (string, int)>
+        {
+            { 'B', ("Cabinet", 1) }, { 'T', ("Plant", 1) }, { 'S', ("Chair", 1) }, { 'U', ("Trash", 1) },
+            { 'D', ("Desk", 2) }, { 'K', ("CoffeeMachine", 1) }, { 'W', ("Microwave", 1) }, { 'F', ("Copier", 1) },
+            { 'Z', ("GoalForm", 1) }, { 'c', ("CoffeeCup", 1) }, { 'e', ("ExcuseNote", 1) }, { 'A', ("Elevator", 2) },
+        };
+
+        static readonly Dictionary<char, (string name, string sprite)> SpawnLetters = new Dictionary<char, (string, string)>
+        {
+            { 'P', ("Spawn_Player", "Assets/Art/characters/player/chr_player_down_ref.png") },
+            { 'M', ("Spawn_Micromanager", "Assets/Art/characters/micromanager/chr_micromanager_down_ref.png") },
+            { 'H', ("Spawn_HR", "Assets/Art/characters/hr/chr_hr_down_ref.png") },
+        };
+
+        static string[] rows;
+        static int Width => rows[0].Length;
+        static int Height => rows.Length;
+
+        [MenuItem("OfisChibi/Level/Build Demo Floor From Grid")]
+        public static void Build()
+        {
+            rows = AssetDatabase.LoadAssetAtPath<TextAsset>(GridPath).text.Replace("\r", "").Trim('\n').Split('\n');
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
+                AssetDatabase.CopyAsset(TemplateScene, ScenePath); // keeps the template's camera and 2D global light
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+
+            var old = GameObject.Find("Level");
+            if (old != null) Object.DestroyImmediate(old);
+            var level = new GameObject("Level");
+
+            var grid = new GameObject("Grid", typeof(Grid));
+            grid.transform.SetParent(level.transform, false);
+            var floor = CreateTilemap(grid, "Floor", -100, null, false);
+            var decor = CreateTilemap(grid, "Decor", -50, null, false);
+            var walls = CreateTilemap(grid, "Walls", 0, ProjectSetup.WallsLayer, true);
+            var glass = CreateTilemap(grid, "Glass", 0, ProjectSetup.GlassLayer, true);
+
+            var props = new GameObject("Props").transform;
+            props.SetParent(level.transform, false);
+            var spawns = new GameObject("Spawns").transform;
+            spawns.SetParent(level.transform, false);
+
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    char c = rows[y][x];
+                    var cell = new Vector3Int(x, Height - 1 - y, 0); // text rows go down, Unity Y goes up
+
+                    if (c == '#') { walls.SetTile(cell, TileAssetFactory.Load(WallTileFor(x, y))); continue; }
+                    floor.SetTile(cell, TileAssetFactory.Load(FloorTileFor(x, y))); // glass is see-through, so it needs floor too
+
+                    if (c == 'G') { glass.SetTile(cell, TileAssetFactory.Load(IsWallish(x - 1, y) || IsWallish(x + 1, y) ? "wall_glass_h" : "wall_glass_v")); continue; }
+
+                    if (c == '+')
+                        decor.SetTile(cell, TileAssetFactory.Load(IsWallish(x - 1, y) ? "wall_doorway_h" : "wall_doorway_v"));
+                    else if (PropLetters.TryGetValue(c, out var prop))
+                        PlaceProp(prop.prefab, prop.width, x, y, cell, props);
+                    else if (SpawnLetters.TryGetValue(c, out var spawn))
+                        PlaceSpawn(spawn.name, spawn.sprite, cell, spawns);
+                }
+            }
+
+            FocusCamera(spawns.Find("Spawn_Player"));
+            EditorSceneManager.SaveScene(scene);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        static Tilemap CreateTilemap(GameObject grid, string name, int order, string layer, bool solid)
+        {
+            var go = new GameObject(name, typeof(Tilemap), typeof(TilemapRenderer));
+            go.transform.SetParent(grid.transform, false);
+            var renderer = go.GetComponent<TilemapRenderer>();
+            renderer.sortingOrder = order;
+
+            if (solid)
+            {
+                go.layer = LayerMask.NameToLayer(layer);
+                renderer.mode = TilemapRenderer.Mode.Individual; // each wall tile sorts by Y against characters
+                go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Static;
+                go.AddComponent<TilemapCollider2D>().compositeOperation = Collider2D.CompositeOperation.Merge;
+                go.AddComponent<CompositeCollider2D>().geometryType = CompositeCollider2D.GeometryType.Polygons;
+            }
+            return go.GetComponent<Tilemap>();
+        }
+
+        // Picks the wall sprite from the open cells around it (3/4 view: open below = front face).
+        static string WallTileFor(int x, int y)
+        {
+            if (IsOpen(x, y + 1)) return "wall_front_face";
+            if (IsOpen(x + 1, y)) return "wall_side_left";
+            if (IsOpen(x - 1, y)) return "wall_side_right";
+            return "wall_top_edge";
+        }
+
+        // Props and spawns stand on the floor of the nearest floor letter.
+        static string FloorTileFor(int x, int y)
+        {
+            char letter = NearestFloorLetter(x, y);
+            var options = FloorTiles[letter];
+            return options[(x * 7 + y * 13) % options.Length];
+        }
+
+        static char NearestFloorLetter(int startX, int startY)
+        {
+            var seen = new HashSet<Vector2Int>();
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(new Vector2Int(startX, startY));
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                if (!seen.Add(p) || !InBounds(p.x, p.y) || rows[p.y][p.x] == '#') continue;
+                if (FloorTiles.ContainsKey(rows[p.y][p.x])) return rows[p.y][p.x];
+                queue.Enqueue(p + Vector2Int.right); queue.Enqueue(p + Vector2Int.left);
+                queue.Enqueue(p + Vector2Int.up); queue.Enqueue(p + Vector2Int.down);
+            }
+            return '.';
+        }
+
+        static void PlaceProp(string prefabName, int width, int x, int y, Vector3Int cell, Transform parent)
+        {
+            // A 2-wide prop is written as one letter ('D') or two ('AA'); place it once, from its left cell.
+            if (width == 2 && x > 0 && rows[y][x - 1] == rows[y][x]) return;
+
+            var prefab = PropPrefabFactory.Load(prefabName);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.transform.position = new Vector3(cell.x + width / 2f, cell.y + 0.05f, 0f);
+        }
+
+        static void PlaceSpawn(string name, string spritePath, Vector3Int cell, Transform parent)
+        {
+            var spawn = new GameObject(name);
+            spawn.transform.SetParent(parent, false);
+            spawn.transform.position = new Vector3(cell.x + 0.5f, cell.y + 0.1f, 0f);
+
+            // Temporary picture until the rigged character prefab exists.
+            var placeholder = new GameObject("Placeholder");
+            placeholder.transform.SetParent(spawn.transform, false);
+            placeholder.AddComponent<SpriteRenderer>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+        }
+
+        static void FocusCamera(Transform target)
+        {
+            var cam = Camera.main;
+            if (cam == null || target == null) return;
+            cam.orthographic = true;
+            cam.orthographicSize = 6f;
+            cam.transform.position = new Vector3(target.position.x, target.position.y, -10f);
+        }
+
+        static bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
+        static bool IsOpen(int x, int y) => InBounds(x, y) && rows[y][x] != '#' && rows[y][x] != 'G';
+        static bool IsWallish(int x, int y) => InBounds(x, y) && "#G+".IndexOf(rows[y][x]) >= 0;
+    }
+}
