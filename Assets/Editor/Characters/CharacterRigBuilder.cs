@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OfisChibi.AI;
 using OfisChibi.Characters;
+using OfisChibi.Gameplay;
 using OfisChibi.Player;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -63,7 +64,43 @@ namespace OfisChibi.EditorTools
             Set(movement, "config", LoadOrCreateMoveConfig());
             Set(movement, "input", reader);
 
-            root.AddComponent<PlayerStealth>();
+            Set(reader, "interactAction", GameplayAssetsFactory.Action("Player/Interact"));
+            Set(reader, "throwAction", GameplayAssetsFactory.Action("Player/Attack"));
+            Set(reader, "dashAction", GameplayAssetsFactory.Action("Player/Sprint"));
+
+            var stealth = root.AddComponent<PlayerStealth>();
+            var abilities = GameplayAssetsFactory.Load<PlayerAbilityConfig>("PlayerAbilityConfig");
+
+            var inventory = root.AddComponent<PlayerInventory>();
+            Set(inventory, "config", abilities);
+
+            var interactor = root.AddComponent<PlayerInteractor>();
+            Set(interactor, "input", reader);
+            Set(interactor, "config", abilities);
+            SetMask(interactor, "interactableLayers", LayerMask.GetMask(ProjectSetup.PropsLayer, ProjectSetup.TriggersLayer));
+
+            var busy = root.AddComponent<PlayerBusyFake>();
+            Set(busy, "input", reader);
+            Set(busy, "movement", movement);
+            Set(busy, "stealth", stealth);
+            Set(busy, "facing", root.GetComponent<CharacterFacing>());
+
+            var dash = root.AddComponent<CaffeineDash>();
+            Set(dash, "input", reader);
+            Set(dash, "movement", movement);
+            Set(dash, "inventory", inventory);
+            Set(dash, "config", abilities);
+
+            var thrower = root.AddComponent<ExcuseThrower>();
+            Set(thrower, "input", reader);
+            Set(thrower, "movement", movement);
+            Set(thrower, "inventory", inventory);
+            Set(thrower, "config", abilities);
+            Set(thrower, "projectilePrefab", GameplayAssetsFactory.Projectile);
+
+            var respawn = root.AddComponent<PlayerRespawn>();
+            Set(respawn, "busyFake", busy);
+
             Save(root, "Player");
         }
 

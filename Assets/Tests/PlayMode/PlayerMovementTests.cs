@@ -32,6 +32,18 @@ namespace OfisChibi.Tests
             animator = player.GetComponentInChildren<Animator>();
         }
 
+        string Diag()
+        {
+            var reader = player.GetComponent<OfisChibi.Player.PlayerInputReader>();
+            var field = typeof(OfisChibi.Player.PlayerInputReader).GetField("moveAction", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var action = ((UnityEngine.InputSystem.InputActionReference)field.GetValue(reader)).action;
+            string controls = string.Join(",", System.Linq.Enumerable.Select(action.controls, c => c.path));
+            return $"enabled={action.enabled} mapEnabled={action.actionMap.enabled} controls=[{controls}] read={reader.Move} dPressed={keyboard.dKey.isPressed} devices={InputSystem.devices.Count} kbAdded={keyboard.added} locked={player.GetComponent<OfisChibi.Player.PlayerMovement>().Locked} ts={Time.timeScale}";
+        }
+
+        [UnityTearDown]
+        public IEnumerator ClearScene() => TestScenes.Clear();
+
         [UnityTest]
         public IEnumerator WalksRight_TurnsSide_AndRuns()
         {
@@ -42,7 +54,7 @@ namespace OfisChibi.Tests
             Shot("player_run_side.png");
             yield return new WaitForSeconds(0.25f);
 
-            Assert.Greater(player.transform.position.x, startX + 0.8f, "player did not move right");
+            Assert.Greater(player.transform.position.x, startX + 0.8f, "player did not move right " + Diag());
             Assert.AreEqual(Facing.Side, facing.Current);
             Assert.IsFalse(facing.FacingLeft);
             Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Run"), "Animator is not in Run");

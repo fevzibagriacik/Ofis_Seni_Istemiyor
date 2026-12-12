@@ -105,6 +105,7 @@ namespace OfisChibi.EditorTools
 
             SetUpAi(level.transform, grid, floor, walls, glass, characters);
             SetUpCamera(characters.Find("Player"), walls);
+            GameplaySceneBuilder.Build(characters.Find("Player").gameObject);
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }

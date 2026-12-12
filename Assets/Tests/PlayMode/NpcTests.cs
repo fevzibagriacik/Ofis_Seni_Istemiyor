@@ -55,6 +55,9 @@ namespace OfisChibi.Tests
             }
         }
 
+        [UnityTearDown]
+        public IEnumerator ClearScene() => TestScenes.Clear();
+
         [UnityTest]
         public IEnumerator AStar_GoesAroundTheDesk()
         {

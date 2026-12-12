@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5196084557326643217}
   - component: {fileID: 533045907647203797}
   - component: {fileID: 8027345864094609677}
+  - component: {fileID: 625982702090234029}
   m_Layer: 9
   m_Name: Microwave
   m_TagString: Untagged
@@ -139,6 +140,23 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.8, y: 0.4}
   m_EdgeRadius: 0
+--- !u!114 &625982702090234029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2849328135153788514}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 327e19b34e490434ba3aa40065d2a394, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: OfisChibi::OfisChibi.Gameplay.NoisyDevice
+  config: {fileID: 11400000, guid: 0334bf183adde924498bd48ee1aa724e, type: 2}
+  spriteRenderer: {fileID: 533045907647203797}
+  idleSprite: {fileID: 21300000, guid: 540778bf72f3ca84f9ec0785a825aadb, type: 3}
+  runningSprite: {fileID: 21300000, guid: 8b60e0c70c07bed4d9ef58d66fbff47c, type: 3}
+  alertSprite: {fileID: 21300000, guid: b8ab35f48bc11c44889c76d7604c427b, type: 3}
 --- !u!1 &8597554325656280581
 GameObject:
   m_ObjectHideFlags: 0

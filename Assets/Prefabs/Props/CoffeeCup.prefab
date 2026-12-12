@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 984956799127443925}
   - component: {fileID: 2128971689159204989}
   - component: {fileID: 7127393407549975923}
+  - component: {fileID: 1256810832802939335}
   m_Layer: 10
   m_Name: CoffeeCup
   m_TagString: Untagged
@@ -139,6 +140,19 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.6, y: 0.6}
   m_EdgeRadius: 0
+--- !u!114 &1256810832802939335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6892817136738378406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71a9bc1f960640c428eb3c87366cb342, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: OfisChibi::OfisChibi.Gameplay.Pickup
+  kind: 0
 --- !u!1 &7472265099976356935
 GameObject:
   m_ObjectHideFlags: 0

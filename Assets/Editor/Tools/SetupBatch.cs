@@ -17,6 +17,7 @@ namespace OfisChibi.EditorTools
             TileSheetSlicer.SliceAll();
             TileAssetFactory.CreateAll();
             PropPrefabFactory.CreateAll();
+            GameplayAssetsFactory.CreateAll();
             CharacterRigBuilder.BuildAll();
             DemoFloorBuilder.Build();
 

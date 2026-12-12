@@ -1,0 +1,128 @@
+using System.Linq;
+using OfisChibi.Core;
+using OfisChibi.Gameplay;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace OfisChibi.EditorTools
+{
+    // Creates the gameplay config assets and the thrown excuse prefab, and gives the prop prefabs
+    // their behaviour (desk = Meşgul Taklidi, microwave/copier = noise, cups/notes/form = pickups...).
+    // Safe to run again: existing configs keep their tuned values, existing components are reused.
+    public static class GameplayAssetsFactory
+    {
+        public const string SettingsFolder = "Assets/Settings/Gameplay";
+        const string InputActionsPath = "Assets/Settings/InputSystem_Actions.inputactions";
+        const string ProjectilePath = "Assets/Prefabs/Gameplay/ExcuseProjectile.prefab";
+
+        [MenuItem("OfisChibi/Setup/Create Gameplay Assets")]
+        public static void CreateAll()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Prefabs/Gameplay")) AssetDatabase.CreateFolder("Assets/Prefabs", "Gameplay");
+
+            LoadOrCreate<PlayerAbilityConfig>("PlayerAbilityConfig", null);
+            LoadOrCreate<SuspicionConfig>("SuspicionConfig", null);
+            var microwave = LoadOrCreate<NoisyDeviceConfig>("NoisyDevice_Microwave", c => { c.runTime = 2f; c.noiseRadius = 9f; });
+            var copier = LoadOrCreate<NoisyDeviceConfig>("NoisyDevice_Copier", c => { c.runTime = 1.5f; c.noiseRadius = 11f; c.alertTime = 2.5f; });
+            CreateProjectile();
+
+            EditProp("Desk", root =>
+            {
+                var desk = Ensure<BusyDesk>(root);
+                Set(desk, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+                Set(desk, "idleSprite", Prop("prop_desk_idle"));
+                Set(desk, "busySprite", Prop("prop_desk_busy"));
+            });
+            EditProp("Microwave", root => SetUpNoisy(root, microwave, "prop_microwave_idle", "prop_microwave_running", "prop_microwave_ding"));
+            EditProp("Copier", root => SetUpNoisy(root, copier, "prop_copier_idle", "prop_copier_running", "prop_copier_jammed"));
+            EditProp("CoffeeMachine", root =>
+            {
+                var machine = Ensure<CoffeeMachine>(root);
+                Set(machine, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+                Set(machine, "idleSprite", Prop("prop_coffee_machine_idle"));
+                Set(machine, "pouringSprite", Prop("prop_coffee_machine_pouring"));
+            });
+            EditProp("CoffeeCup", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Caffeine));
+            EditProp("ExcuseNote", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Excuse));
+            EditProp("GoalForm", root => SetEnum(Ensure<Pickup>(root), "kind", (int)PickupKind.Form));
+            EditProp("Elevator", root => Ensure<ElevatorExit>(root));
+            AssetDatabase.SaveAssets();
+        }
+
+        public static T Load<T>(string name) where T : ScriptableObject =>
+            AssetDatabase.LoadAssetAtPath<T>($"{SettingsFolder}/{name}.asset");
+
+        public static InputActionReference Action(string name) =>
+            AssetDatabase.LoadAllAssetsAtPath(InputActionsPath).OfType<InputActionReference>().First(r => r.name == name);
+
+        public static ExcuseProjectile Projectile => AssetDatabase.LoadAssetAtPath<ExcuseProjectile>(ProjectilePath);
+
+        static T LoadOrCreate<T>(string name, System.Action<T> init) where T : ScriptableObject
+        {
+            var asset = Load<T>(name);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            init?.Invoke(asset);
+            AssetDatabase.CreateAsset(asset, $"{SettingsFolder}/{name}.asset");
+            return asset;
+        }
+
+        static void CreateProjectile()
+        {
+            var root = new GameObject("ExcuseProjectile");
+            var renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sprite = Prop("prop_excuse_thrown");
+            renderer.sortingOrder = 50;
+            root.transform.localScale = Vector3.one * 0.6f;
+            var projectile = root.AddComponent<ExcuseProjectile>();
+            SetMask(projectile, "hitLayers", LayerMask.GetMask(ProjectSetup.NpcLayer, ProjectSetup.WallsLayer, ProjectSetup.CoverLayer, ProjectSetup.PropsLayer));
+            PrefabUtility.SaveAsPrefabAsset(root, ProjectilePath);
+            Object.DestroyImmediate(root);
+        }
+
+        static void SetUpNoisy(GameObject root, NoisyDeviceConfig config, string idle, string running, string alert)
+        {
+            var device = Ensure<NoisyDevice>(root);
+            Set(device, "config", config);
+            Set(device, "spriteRenderer", root.GetComponent<SpriteRenderer>());
+            Set(device, "idleSprite", Prop(idle));
+            Set(device, "runningSprite", Prop(running));
+            Set(device, "alertSprite", Prop(alert));
+        }
+
+        static void EditProp(string prefabName, System.Action<GameObject> edit)
+        {
+            string path = $"Assets/Prefabs/Props/{prefabName}.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            edit(root);
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        static Sprite Prop(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/props/{name}.png");
+
+        static T Ensure<T>(GameObject go) where T : Component => go.GetComponent<T>() ?? go.AddComponent<T>();
+
+        public static void Set(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static void SetMask(Object target, string field, int mask)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).intValue = mask;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetEnum(Object target, string field, int value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).enumValueIndex = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}
