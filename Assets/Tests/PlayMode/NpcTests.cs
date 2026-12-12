@@ -117,9 +117,9 @@ namespace OfisChibi.Tests
             Place(player, Cell(5, 5));
             Assert.IsTrue(mm.CanSeeTarget(), "did not see the player through the open doorway");
 
-            // A cabinet (Cover layer) hides the player: (3,12) is a cabinet, (3,11) is behind it.
-            Place(micromanager, Cell(3, 15)); motor.Face(Vector2.up);
-            Place(player, Cell(3, 11));
+            // A cabinet (Cover layer) hides the player: (10,7) is a cabinet, (10,5) is behind it.
+            Place(micromanager, Cell(10, 9)); motor.Face(Vector2.up);
+            Place(player, Cell(10, 5));
             Assert.IsFalse(mm.CanSeeTarget(), "saw the player behind a cabinet");
 
             Place(micromanager, Cell(22, 10)); motor.Face(Vector2.up);
