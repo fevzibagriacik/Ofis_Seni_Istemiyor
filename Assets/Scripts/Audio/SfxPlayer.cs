@@ -9,6 +9,10 @@ namespace OfisChibi.Audio
         [SerializeField] int voices = 8;
 
         static SfxPlayer instance;
+
+        // Every effect that starts, with its final volume. Used by the demo-video recorder to
+        // rebuild the sound track; nothing in the game depends on it.
+        public static event System.Action<AudioClip, float> Played;
         AudioSource[] sources;
         int next;
 
@@ -33,6 +37,7 @@ namespace OfisChibi.Audio
             source.volume = volume * AudioSettingsStore.Get(VolumeChannel.Sfx);
             source.clip = clip;
             source.Play();
+            Played?.Invoke(clip, source.volume);
         }
     }
 }

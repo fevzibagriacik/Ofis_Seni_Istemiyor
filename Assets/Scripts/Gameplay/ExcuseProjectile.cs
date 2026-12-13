@@ -9,7 +9,7 @@ namespace OfisChibi.Gameplay
     {
         [Tooltip("What the note can hit: NPC, Walls, Cover, Props.")]
         [SerializeField] LayerMask hitLayers;
-        [SerializeField] float radius = 0.2f;
+        [SerializeField] float radius = 0.35f; // wide enough to hit an NPC walking half a tile off the throw line
         [SerializeField] float spinSpeed = 720f;
 
         Vector2 direction;

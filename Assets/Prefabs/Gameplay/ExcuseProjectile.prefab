@@ -107,5 +107,5 @@ MonoBehaviour:
   hitLayers:
     serializedVersion: 2
     m_Bits: 4928
-  radius: 0.2
+  radius: 0.35
   spinSpeed: 720
