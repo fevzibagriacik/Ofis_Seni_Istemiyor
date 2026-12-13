@@ -78,7 +78,6 @@ The same list is in the game: **Kontroller** in the main menu and in the pause m
 - **Main menu background illustration:** generated for this project with Nano Banana (Google) through Antigravity.
 - **Fonts:** Baloo 2 and Nunito, both under the SIL Open Font License 1.1. The license text is in `Assets/Art/fonts/OFL.txt`.
 - **Music and sound effects:** original. They are synthesized from code by `Tools/Audio/sesler.py` (Python and NumPy); no sample libraries are used.
-- **Code:** written for this project with Claude (Anthropic) as an AI coding assistant.
 - **Gameplay video:** raw footage recorded in the game by the `DemoVideo` bot; cut, title cards and captions made with Antigravity using FFmpeg. No outside music or sound.
 - **Unity packages:** Universal RP, Input System, 2D Animation, 2D Tilemap and Tilemap Extras, uGUI, and the Unity Test Framework.
 - No Asset Store templates or kits are used.
