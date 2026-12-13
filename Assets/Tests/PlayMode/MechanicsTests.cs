@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using NUnit.Framework;
 using OfisChibi.AI;
@@ -141,6 +142,37 @@ namespace OfisChibi.Tests
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(0, inventory.Excuses);
             Assert.AreEqual(NpcStateId.Distracted, brain.Current, "the note did not hit the Micromanager");
+        }
+
+        [UnityTest]
+        public IEnumerator ThrownExcuse_HitsAnNpcRunningAtThePlayer()
+        {
+            // The NPC runs into the note between two physics steps; the note must still hit.
+            yield return LoadScene();
+            StopNpcs();
+            var brain = micromanager.GetComponent<NpcBrain>();
+            Place(micromanager, Cell(13, 11));
+            Place(player, Cell(13, 8)); // faces down at the start, so the note flies at the NPC
+            inventory.AddExcuse();
+            brain.Motor.Speed = 3.3f;
+            brain.Motor.MoveTo(Cell(13, 8));
+
+            PressAndRelease(keyboard.qKey);
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(NpcStateId.Distracted, brain.Current, "the note flew through the running NPC");
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_ShowsTheMicrowaveBelowTheHudBar()
+        {
+            // The microwave is on the top row; the HUD bar covers the top ~12% of the screen.
+            yield return LoadScene();
+            StopNpcs();
+            var microwave = Object.FindObjectsByType<NoisyDevice>(FindObjectsSortMode.None).First(d => d.name.StartsWith("Microwave"));
+            Place(player, (Vector2)microwave.transform.position + Vector2.down * 0.8f);
+            yield return new WaitForSeconds(1f);
+            float top = Camera.main.WorldToViewportPoint(microwave.GetComponentInChildren<SpriteRenderer>().bounds.max).y;
+            Assert.Less(top, 0.875f, "the HUD bar covers the microwave");
         }
 
         [UnityTest]

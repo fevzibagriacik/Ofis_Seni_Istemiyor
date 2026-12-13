@@ -34,7 +34,7 @@ namespace OfisChibi.AI.States
                 if (Vector2.Distance(brain.Motor.Position, target) <= brain.Config.catchDistance)
                 {
                     GameEvents.RaisePlayerCaught(brain.gameObject);
-                    brain.ChangeState(NpcStateId.Distracted); // short pause so the catch fires once
+                    brain.PauseAfterCatch(); // short pause so the catch fires once
                     return;
                 }
             }

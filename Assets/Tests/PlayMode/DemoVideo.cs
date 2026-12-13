@@ -93,7 +93,12 @@ namespace OfisChibi.Tests
             Start("02_pickups_ding", "Kat 1: pick up coffee and an excuse note (HUD updates by events, sparkle particles); microwave DİNG! draws the Micromanager (hearing, Investigate state, ? icon)");
             yield return WalkToPickup(PickupKind.Caffeine, "lobby coffee", nearest: true);
             yield return WalkToPickup(PickupKind.Excuse, "lobby excuse note", nearest: true);
-            yield return WalkAndUse(Find<NoisyDevice>(d => d.name.StartsWith("Microwave")), "microwave");
+            var microwave = Find<NoisyDevice>(d => d.name.StartsWith("Microwave"));
+            bool dinged = false;
+            microwave.WentOff += _ => dinged = true;
+            yield return WalkAndUse(microwave, "microwave");
+            yield return WaitUntil(() => dinged, 4f); // stay by it so the DİNG! effect is in the shot
+            yield return Frames(0.6f);
             yield return WalkTo(Cell(2, 10, Kat1Height), "hide in the side room", exact: true);
             yield return WaitUntil(() => mm.Current == NpcStateId.Investigate, 4f);
             yield return Frames(5f);
@@ -142,9 +147,13 @@ namespace OfisChibi.Tests
             Start("04_hr_chase_excuse_dash", "HR spots the intern (Raycast2D line of sight): Chase state (! icon, tense music, speech bubble); an excuse note makes HR retreat; Caffeine Dash (Shift) to slip away");
             yield return Frames(0.8f);
             hr.enabled = true;
+            hr.PointOfInterest = player.transform.position; // come straight down the column, not off along the patrol route
+            hr.ChangeState(NpcStateId.Investigate);
             yield return Hold(keyboard.wKey, 0.25f); // one step closer, into sight; also faces the throw up
             yield return WaitUntil(() => hr.Current == NpcStateId.Chase, 3f);
-            yield return Frames(0.3f);
+            // Let HR run at the intern with the ! icon, then throw while there is still room.
+            yield return WaitUntil(() => Vector2.Distance(hr.Motor.Position, player.transform.position) <= 2.0f, 1.0f);
+            Log($"  throw at distance {Vector2.Distance(hr.Motor.Position, player.transform.position):0.00}");
             PressAndRelease(keyboard.qKey);
             yield return WaitUntil(() => hr.Current == NpcStateId.Retreat || hr.Current == NpcStateId.Distracted, 1.5f);
             Log($"  excuse: HR is {hr.Current}");

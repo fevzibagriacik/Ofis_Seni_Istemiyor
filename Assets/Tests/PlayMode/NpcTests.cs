@@ -174,6 +174,12 @@ namespace OfisChibi.Tests
 
             Assert.IsTrue(chased, "Micromanager never started chasing");
             Assert.AreEqual(micromanager, catcher, "Micromanager did not catch the player");
+
+            // The pause after a catch must not say an excuse-note line.
+            var barks = micromanager.GetComponent<NpcSpeechBubble>();
+            var excuseLines = Resources.FindObjectsOfTypeAll<NpcBarks>().SelectMany(b => b.excuse).ToArray();
+            Assert.IsTrue(mmBrain.PausedAfterCatch, "catch did not start the catch pause");
+            CollectionAssert.DoesNotContain(excuseLines, barks.Line, "bubble says an excuse line after a catch");
         }
 
         [UnityTest]

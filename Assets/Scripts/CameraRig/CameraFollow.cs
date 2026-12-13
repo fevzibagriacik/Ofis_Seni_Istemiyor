@@ -12,6 +12,8 @@ namespace OfisChibi.CameraRig
         [SerializeField] Tilemap levelBounds;
         [Tooltip("Seconds the camera needs to catch up. Small = tight, large = floaty.")]
         [SerializeField] float smoothTime = 0.15f;
+        [Tooltip("Extra room above the level's top wall so the HUD bar does not cover the top row.")]
+        [SerializeField] float hudMarginTop = 1f;
         [Tooltip("Optional: adds a shake on top of the follow position.")]
         [SerializeField] CameraShake shake;
 
@@ -25,6 +27,7 @@ namespace OfisChibi.CameraRig
             cam = GetComponent<Camera>();
             levelBounds.CompressBounds();
             bounds = levelBounds.localBounds;
+            bounds.max += new Vector3(0f, hudMarginTop, 0f);
         }
 
         // Start on the player, so the first frame does not slide in from the scene camera position.

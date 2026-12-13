@@ -68,7 +68,7 @@ The same list is in the game: **Kontroller** in the main menu and in the pause m
   - An art import step sets up sprites, tiles and prefabs.
   - A Windows build script.
   - After an import, the levels are normal scenes that can be edited with the Tile Palette.
-- `Assets/Tests/PlayMode`: 40 PlayMode tests covering movement, NPC sight, hearing and pathfinding, the mechanics, both floors, and a full playthrough from the menu to the ending. `DemoVideo` (explicit, run by name) records the raw gameplay footage with the same bot.
+- `Assets/Tests/PlayMode`: 42 PlayMode tests covering movement, NPC sight, hearing and pathfinding, the mechanics, both floors, and a full playthrough from the menu to the ending. `DemoVideo` (explicit, run by name) records the raw gameplay footage with the same bot.
 - `Tools/Audio/sesler.py`: the script that synthesizes all of the game's music and sound effects.
 - `Tools/Video/make_video.py`: turns a `DemoVideo` recording into an MP4, rebuilding the sound track from the game's own WAV files.
 

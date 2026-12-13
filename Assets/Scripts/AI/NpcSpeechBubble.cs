@@ -29,7 +29,8 @@ namespace OfisChibi.AI
 
         void OnState(NpcStateId state)
         {
-            if (state != NpcStateId.Patrol) Say(state);
+            // After a catch the chase line stays; the pause is not an excuse reaction.
+            if (state != NpcStateId.Patrol && !brain.PausedAfterCatch) Say(state);
         }
 
         void Update()

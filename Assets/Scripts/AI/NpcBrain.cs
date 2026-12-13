@@ -54,8 +54,18 @@ namespace OfisChibi.AI
 
         void Update() => state?.Tick(Time.deltaTime);
 
-        public void ChangeState(NpcStateId id)
+        // True during the short stop right after catching the player. That stop reuses the
+        // Distracted state, so the speech bubble checks this to avoid an excuse line.
+        public bool PausedAfterCatch { get; private set; }
+
+        public void ChangeState(NpcStateId id) => ChangeState(id, false);
+
+        // Called by ChaseState when it catches the player.
+        public void PauseAfterCatch() => ChangeState(NpcStateId.Distracted, true);
+
+        void ChangeState(NpcStateId id, bool afterCatch)
         {
+            PausedAfterCatch = afterCatch;
             state?.Exit();
             state = states[id];
             state.Enter();

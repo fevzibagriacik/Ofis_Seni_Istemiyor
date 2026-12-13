@@ -27,6 +27,16 @@ namespace OfisChibi.Gameplay
 
         void FixedUpdate()
         {
+            // An NPC running at the note can step into it between two casts, and a cast skips
+            // colliders it starts inside (queriesStartInColliders is off for NPC sight). Check first.
+            var npcUnderNote = Physics2D.OverlapCircle(transform.position, radius, hitLayers & LayerMask.GetMask("NPC"));
+            if (npcUnderNote != null)
+            {
+                npcUnderNote.GetComponentInParent<NpcBrain>()?.HitByExcuse();
+                Destroy(gameObject);
+                return;
+            }
+
             float step = Mathf.Min(speed * Time.fixedDeltaTime, distanceLeft);
             // A circle cast instead of a moving collider: a fast thin note cannot skip through a wall.
             var hit = Physics2D.CircleCast(transform.position, radius, direction, step, hitLayers);
