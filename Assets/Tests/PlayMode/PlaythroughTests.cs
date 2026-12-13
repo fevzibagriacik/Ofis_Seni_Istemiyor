@@ -54,6 +54,14 @@ namespace OfisChibi.Tests
             // Main menu
             yield return Load("MainMenu");
             yield return Shot("play_00_menu.png");
+            Assert.AreEqual("Play", Selected(), "keyboard focus is not on Başla");
+            Click("Controls");
+            yield return null;
+            Assert.AreEqual("Close", Selected(), "Kontroller panel did not take the focus");
+            yield return Shot("play_00b_menu_controls.png");
+            Click("Close");
+            yield return null;
+            Assert.AreEqual("Play", Selected(), "focus did not return to the menu");
             Click("Sound");
             yield return null;
             Assert.IsTrue(FindButton("Sound") != null && GameObject.Find("SoundPanel") != null, "Ses panel did not open");
@@ -63,6 +71,22 @@ namespace OfisChibi.Tests
             yield return WaitForScene("DemoFloor");
             BindLevel(npcsOn: false);
             yield return Shot("play_02_kat1_start.png");
+
+            // Pause menu with the keyboard: Esc, Kontroller, back, Esc again
+            PressAndRelease(keyboard.escapeKey);
+            yield return null;
+            Assert.AreEqual(GameState.Paused, game.State, "Esc did not pause");
+            Assert.AreEqual("Resume", Selected(), "pause menu has no keyboard focus");
+            Click("Controls");
+            yield return null;
+            Assert.AreEqual("Close", Selected());
+            yield return Shot("play_02b_pause_controls.png");
+            Click("Close");
+            yield return null;
+            Assert.AreEqual("Resume", Selected());
+            PressAndRelease(keyboard.escapeKey);
+            yield return null;
+            Assert.AreEqual(GameState.Playing, game.State, "Esc did not resume");
 
             // Kat 1: lobby pickups
             yield return WalkToPickup(PickupKind.Caffeine, "lobby coffee", nearest: true);
@@ -116,6 +140,8 @@ namespace OfisChibi.Tests
             yield return Shot("play_06_kat1_won.png");
             Assert.AreEqual("İlk imza tamam. Asansör nedense yukarı çıkıyor...", Title());
             Assert.IsTrue(FindButton("Continue").gameObject.activeInHierarchy, "no Devam on Kat 1");
+            yield return null;
+            Assert.AreEqual("Continue", Selected(), "end screen has no keyboard focus");
 
             // Kat 2
             Click("Continue");
@@ -353,6 +379,12 @@ namespace OfisChibi.Tests
             Assert.IsTrue(button.gameObject.activeInHierarchy && button.interactable, $"button {name} not clickable");
             button.onClick.Invoke();
             Log($"  clicked {name}");
+        }
+
+        static string Selected()
+        {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            return events != null && events.currentSelectedGameObject != null ? events.currentSelectedGameObject.name : null;
         }
 
         static string Title()

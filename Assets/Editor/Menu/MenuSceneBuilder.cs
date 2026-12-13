@@ -49,9 +49,10 @@ namespace OfisChibi.EditorTools
             logo.preserveAspect = true;
 
             var buttons = UiKit.Rect(root, "Buttons", new Vector2(0, 0.5f), new Vector2(370, -40), new Vector2(10, 10));
-            var play = UiKit.Button(buttons, "Play", "Başla", new Vector2(0, 100));
-            var sound = UiKit.Button(buttons, "Sound", "Ses", new Vector2(0, 0));
-            var quit = UiKit.Button(buttons, "Quit", "Çıkış", new Vector2(0, -100));
+            var play = UiKit.Button(buttons, "Play", "Başla", new Vector2(0, 150));
+            var sound = UiKit.Button(buttons, "Sound", "Ses", new Vector2(0, 50));
+            var controls = UiKit.Button(buttons, "Controls", "Kontroller", new Vector2(0, -50));
+            var quit = UiKit.Button(buttons, "Quit", "Çıkış", new Vector2(0, -150));
 
             var settings = UiKit.Panel(root, "SoundPanel", new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(620, 320));
             UiKit.VolumeSlider(settings, "Müzik", VolumeChannel.Music, new Vector2(0, 90));
@@ -65,6 +66,8 @@ namespace OfisChibi.EditorTools
             UnityEditor.Events.UnityEventTools.AddPersistentListener(close.onClick, menu.ToggleSettings);
             UnityEditor.Events.UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
             settings.gameObject.SetActive(false); // opened with "Ses"
+            UiKit.ControlsPanel(root, controls);
+            UiKit.Focus(canvas, play);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]

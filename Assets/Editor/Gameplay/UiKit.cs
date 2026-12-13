@@ -124,6 +124,49 @@ namespace OfisChibi.EditorTools
             return button;
         }
 
+        // Keyboard / gamepad focus for a panel: the first visible button in the list gets selected.
+        public static void Focus(GameObject panel, params Selectable[] candidates)
+        {
+            var focus = panel.GetComponent<OfisChibi.UI.UiFocus>();
+            if (focus == null) focus = panel.AddComponent<OfisChibi.UI.UiFocus>();
+            var so = new UnityEditor.SerializedObject(focus);
+            var list = so.FindProperty("candidates");
+            list.arraySize = candidates.Length;
+            for (int i = 0; i < candidates.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = candidates[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // In-game controls list ("Kontroller"), opened from the main menu and the pause menu.
+        // 'open' shows it, its "Tamam" hides it. Keyboard and gamepad are both listed.
+        static readonly (string action, string keys)[] ControlRows =
+        {
+            ("Yürü", "WASD / Oklar  ·  Sol çubuk"),
+            ("Kullan: masa, cihaz, buton", "E  ·  Y"),
+            ("Mazeret fırlat", "Q / Sol tık  ·  X"),
+            ("Kafein Dash", "Sol Shift  ·  Sol çubuğa bas"),
+            ("Mola", "Esc  ·  Start"),
+        };
+
+        public static GameObject ControlsPanel(Transform parent, Button open)
+        {
+            var overlay = Overlay(parent, "ControlsPanel", new Vector2(980, 600));
+            var title = Label(overlay, "Title", "Kontroller", new Vector2(0, 225), new Vector2(800, 110), 52, TextAnchor.MiddleCenter, true);
+            title.font = Title;
+            title.verticalOverflow = VerticalWrapMode.Overflow; // Baloo 2 has tall lines
+            for (int i = 0; i < ControlRows.Length; i++)
+            {
+                float y = 140 - i * 70;
+                Label(overlay, "Action" + i, ControlRows[i].action, new Vector2(-190, y), new Vector2(520, 60), 28, TextAnchor.MiddleLeft, true);
+                Label(overlay, "Keys" + i, ControlRows[i].keys, new Vector2(260, y), new Vector2(380, 60), 28, TextAnchor.MiddleRight, true).color = Blue;
+            }
+            var close = Button(overlay, "Close", "Tamam", new Vector2(0, -230));
+            UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(open.onClick, overlay.gameObject.SetActive, true);
+            UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(close.onClick, overlay.gameObject.SetActive, false);
+            Focus(overlay.gameObject, close);
+            overlay.gameObject.SetActive(false);
+            return overlay.gameObject;
+        }
+
         // "Müzik" / "Efekt" label with a volume slider next to it.
         public static Slider VolumeSlider(RectTransform parent, string label, VolumeChannel channel, Vector2 position)
         {

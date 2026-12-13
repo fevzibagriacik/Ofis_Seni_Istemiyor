@@ -118,13 +118,16 @@ namespace OfisChibi.EditorTools
             // Pause panel: volumes + resume / restart / main menu.
             var pauseRoot = new GameObject("PauseMenu", typeof(RectTransform));
             pauseRoot.transform.SetParent(hud.transform, false);
-            var pausePanel = UiKit.Overlay(pauseRoot.transform, "Panel", new Vector2(720, 680));
-            UiKit.Label(pausePanel, "Title", "Mola", new Vector2(0, 260), new Vector2(560, 90), 56, TextAnchor.MiddleCenter, true).font = UiKit.Title;
-            UiKit.VolumeSlider(pausePanel, "Müzik", VolumeChannel.Music, new Vector2(0, 170));
-            UiKit.VolumeSlider(pausePanel, "Efekt", VolumeChannel.Sfx, new Vector2(0, 110));
-            var resume = UiKit.Button(pausePanel, "Resume", "Devam", new Vector2(0, 10));
-            var restartFromPause = UiKit.Button(pausePanel, "Restart", "Yeniden Başla", new Vector2(0, -90));
-            var menuFromPause = UiKit.Button(pausePanel, "Menu", "Ana Menü", new Vector2(0, -190));
+            var pausePanel = UiKit.Overlay(pauseRoot.transform, "Panel", new Vector2(720, 780));
+            UiKit.Label(pausePanel, "Title", "Mola", new Vector2(0, 310), new Vector2(560, 90), 56, TextAnchor.MiddleCenter, true).font = UiKit.Title;
+            UiKit.VolumeSlider(pausePanel, "Müzik", VolumeChannel.Music, new Vector2(0, 220));
+            UiKit.VolumeSlider(pausePanel, "Efekt", VolumeChannel.Sfx, new Vector2(0, 160));
+            var resume = UiKit.Button(pausePanel, "Resume", "Devam", new Vector2(0, 60));
+            var controlsFromPause = UiKit.Button(pausePanel, "Controls", "Kontroller", new Vector2(0, -40));
+            var restartFromPause = UiKit.Button(pausePanel, "Restart", "Yeniden Başla", new Vector2(0, -140));
+            var menuFromPause = UiKit.Button(pausePanel, "Menu", "Ana Menü", new Vector2(0, -240));
+            UiKit.ControlsPanel(pauseRoot.transform, controlsFromPause);
+            UiKit.Focus(pausePanel.gameObject, resume);
             var pause = pauseRoot.AddComponent<PauseMenu>();
             GameplayAssetsFactory.Set(pause, "game", state);
             GameplayAssetsFactory.Set(pause, "panel", pausePanel.gameObject);
@@ -149,6 +152,7 @@ namespace OfisChibi.EditorTools
             GameplayAssetsFactory.Set(end, "restartButton", restart);
             GameplayAssetsFactory.Set(end, "menuButton", menu);
             GameplayAssetsFactory.Set(end, "continueButton", next);
+            UiKit.Focus(endPanel.gameObject, next, restart);
             SetString(end, "wonText", wonText);
             endPanel.gameObject.SetActive(false);
         }
