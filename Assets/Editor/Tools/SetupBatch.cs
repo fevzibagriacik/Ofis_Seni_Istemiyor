@@ -77,6 +77,7 @@ namespace OfisChibi.EditorTools
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = cam;
                 canvas.planeDistance = 1f;
+                canvas.sortingOrder += 1000; // overlay UI is always on top; keep it above sprites in the shot
             }
             Canvas.ForceUpdateCanvases();
             cam.Render();

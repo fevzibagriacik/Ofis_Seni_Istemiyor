@@ -77,6 +77,11 @@ namespace OfisChibi.EditorTools
                 Set(button, "onSprite", Prop("prop_security_button_on"));
             });
 
+            // Cover props hide the player from every side. Their solid collider is only the base
+            // (so the player can walk close), so a taller trigger on the Cover layer stops the sight ray.
+            EditProp("Cabinet", root => SightBlock(root, new Vector2(0.8f, 0.85f)));
+            EditProp("Plant", root => SightBlock(root, new Vector2(0.6f, 0.75f)));
+
             CreateBarks();
             AssetDatabase.SaveAssets();
         }
@@ -159,6 +164,18 @@ namespace OfisChibi.EditorTools
             edit(root);
             PrefabUtility.SaveAsPrefabAsset(root, path);
             PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        static void SightBlock(GameObject root, Vector2 size)
+        {
+            var child = root.transform.Find("SightBlock");
+            var go = child != null ? child.gameObject : new GameObject("SightBlock");
+            go.transform.SetParent(root.transform, false);
+            go.layer = root.layer;
+            var box = Ensure<BoxCollider2D>(go);
+            box.isTrigger = true; // no effect on walking; Raycast2D still hits triggers
+            box.size = size;
+            box.offset = new Vector2(0f, size.y / 2f);
         }
 
         static Sprite Prop(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/props/{name}.png");

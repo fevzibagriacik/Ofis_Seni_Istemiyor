@@ -122,6 +122,11 @@ namespace OfisChibi.Tests
             Place(player, Cell(10, 5));
             Assert.IsFalse(mm.CanSeeTarget(), "saw the player behind a cabinet");
 
+            // ...and from the side: (22,15) is a cabinet between them on the same row.
+            Place(micromanager, Cell(24, 15)); motor.Face(Vector2.left);
+            Place(player, Cell(20, 15));
+            Assert.IsFalse(mm.CanSeeTarget(), "saw the player beside a cabinet");
+
             Place(micromanager, Cell(22, 10)); motor.Face(Vector2.up);
             Place(player, Cell(22, 7));
             Assert.IsTrue(mm.CanSeeTarget(), "glass should not block sight");
